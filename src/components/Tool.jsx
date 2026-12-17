@@ -129,11 +129,28 @@ export function Diff({ before = '', after = '' }) {
   );
 }
 
+const CMD_LINES = 8;
+
+function CommandBlock({ command }) {
+  const [full, setFull] = useState(false);
+  const lines = command.split('\n');
+  const long = lines.length > CMD_LINES;
+  return (
+    <>
+      <div className="copy-wrap">
+        <pre className="out cmd">{long && !full ? `${lines.slice(0, CMD_LINES).join('\n')}\n…` : command}</pre>
+        <CopyButton text={command} label="Copy command" />
+      </div>
+      {long && <button className="link" onClick={() => setFull(!full)}>{full ? 'Show less' : `Show all ${lines.length} lines`}</button>}
+    </>
+  );
+}
+
 export function ToolInput({ name, input }) {
   if (name === 'Edit') return <Diff before={input.old_string} after={input.new_string} />;
   if (name === 'Write') return <pre className="out">{(input.content || '').slice(0, 6000)}</pre>;
   if (name === 'Bash' || name === 'PowerShell') {
-    return <div className="copy-wrap"><pre className="out cmd">{input.command}</pre><CopyButton text={input.command || ''} label="Copy command" /></div>;
+    return <CommandBlock command={input.command || ''} />;
   }
   if (name === 'WebSearch') return <p className="tool-note">Search the web for “{input.query}”</p>;
   if (name === 'WebFetch') return <p className="tool-note">Open {input.url}</p>;
