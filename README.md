@@ -105,7 +105,8 @@ app with the real `agy`, so `agy` must be installed and signed in.
 - Permission prompts, `AskUserQuestion` and plan approval come through the
   SDK `canUseTool` callback and show in the chat.
 - The Web search switch uses a `PreToolUse` hook. When it is off, the hook
-  denies `WebSearch` and `WebFetch`. The switch works in a running session.
+  denies `WebSearch`, `WebFetch` and the tools of a `sharp-search` MCP server.
+  The switch works in a running session.
 - The Ultracode switch in the Session section sets `ultracode` through
   `applyFlagSettings`. It is on for that chat only, and stays on when the
   chat's process starts again. It is never saved as a default.

@@ -30,7 +30,7 @@ export class Session {
       allowDangerouslySkipPermissions: true,
       canUseTool: (name, input, opts) => this.askPermission(name, input, opts),
       // The web search switch can change mid-session, so a hook checks it on every call.
-      hooks: { PreToolUse: [{ matcher: 'WebSearch|WebFetch', hooks: [async () => this.webHook()] }] },
+      hooks: { PreToolUse: [{ matcher: 'WebSearch|WebFetch|mcp__sharp-search__.*', hooks: [async () => this.webHook()] }] },
       stderr: (line) => { this.stderr.push(line); if (this.stderr.length > 50) this.stderr.shift(); },
     };
     if (resume) options.resume = resume; else options.sessionId = this.id;
