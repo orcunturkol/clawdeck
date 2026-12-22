@@ -31,7 +31,7 @@
     "@fontsource/ibm-plex-mono": "5.3.0",
     "@fontsource/ibm-plex-sans": "5.3.0",
     "@vitejs/plugin-react": "6.1.2",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.2",
     "electron": "44.9.1",
     "electron-builder": "26.15.3",
     "highlight.js": "11.12.0",
@@ -39,7 +39,7 @@
     "playwright-core": "1.64.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "vite": "8.3.4"
+    "vite": "8.3.7"
   },
   "author": "Orçun Furkan Türkol",
   "repository": "github:orcunturkol/clawdeck",
@@ -106,6 +106,8 @@
     "node-pty": "1.1.0"
   },
   "overrides": {
-    "minimatch@>=9.0.0 <11.0.1": "11.0.1"
+    "minimatch@>=9.0.0 <11.0.8": "11.0.21",
+    "semver@>=7.0.0 <7.8.6": "7.8.6",
+    "tar@>=7.0.0 <8.0.2": "8.1.12"
   }
 }
