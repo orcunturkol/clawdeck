@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { shortPath, tidyPaths } from '../format.js';
+import { plural, shortPath, tidyPaths } from '../format.js';
 import Icon from './Icon.jsx';
 import CopyButton from './CopyButton.jsx';
 
@@ -47,7 +47,7 @@ export function toolSummary(name, input = {}) {
     case 'WebSearch': return input.query;
     case 'Agent': case 'Task': return `${input.subagent_type || 'agent'}: ${input.description || ''}`;
     case 'Skill': return input.skill;
-    case 'TodoWrite': return `${(input.todos || []).length} items`;
+    case 'TodoWrite': return plural((input.todos || []).length, 'item');
     case 'ToolSearch': return input.query;
     default: {
       const v = Object.values(input).find((x) => typeof x === 'string');
@@ -91,7 +91,7 @@ function WebSearch({ tool }) {
         <Icon name="globe" />
         <span className="tool-name">{verb}</span>
         <span className="tool-sum">{tool.input.query}</span>
-        {sources.length > 0 && <span className="tool-sub">{sources.length} sources</span>}
+        {sources.length > 0 && <span className="tool-sub">{plural(sources.length, 'source')}</span>}
       </div>
       {denied && (
         <p className="tool-note">
@@ -109,7 +109,7 @@ function WebSearch({ tool }) {
             </li>
           ))}
           {!all && sources.length > SHOWN && (
-            <li><button className="link" onClick={() => setAll(true)}>Show {sources.length - SHOWN} more sources</button></li>
+            <li><button className="link" onClick={() => setAll(true)}>Show {plural(sources.length - SHOWN, 'more source')}</button></li>
           )}
         </ul>
       )}
@@ -193,7 +193,7 @@ function GenericTool({ tool, tools }) {
           ? <span className="tool-sum tool-title" data-testid="tool-title" title={tidyPaths(tool.input.command)}>{title}</span>
           : <span className="tool-sum">{toolSummary(tool.name, tool.input)}</span>}
         {tool.input.run_in_background && <span className="tool-sub">background</span>}
-        {sub > 0 && <span className="tool-sub">{sub} steps</span>}
+        {sub > 0 && <span className="tool-sub">{plural(sub, 'step')}</span>}
       </button>
       {open && (
         <div className="tool-detail">

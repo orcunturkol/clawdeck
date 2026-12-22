@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { call } from '../api.js';
 import Section from './Section.jsx';
 import Switch from './Switch.jsx';
+import { plural } from '../format.js';
 
 const STATUS = {
   connected: 'Connected',
@@ -21,7 +22,7 @@ function Server({ s, onToggle, onReconnect, busy }) {
         <button className="item-main" onClick={() => setOpen(!open)} aria-expanded={open}>
           <span className="led" title={STATUS[s.status]} />
           <span className="item-name">{s.name.replace(/^plugin:[^:]+:/, '')}</span>
-          <span className="item-meta">{STATUS[s.status] || s.status}{s.tools.length ? `, ${s.tools.length} tools` : ''}</span>
+          <span className="item-meta">{STATUS[s.status] || s.status}{s.tools.length ? `, ${plural(s.tools.length, 'tool')}` : ''}</span>
         </button>
         <Switch on={s.status !== 'disabled'} busy={busy} label={`Turn ${s.name} on or off`} onChange={(on) => onToggle(s.name, on)} />
       </div>
