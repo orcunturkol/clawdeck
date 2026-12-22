@@ -120,9 +120,9 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
   return (
     <div className="composer" onDrop={onDrop} onDragOver={(e) => e.preventDefault()}>
       {matches.length > 0 && (
-        <ul className="slash-menu" role="listbox">
+        <ul className="slash-menu" id="slash-menu" role="listbox" aria-label="Skills and commands">
           {matches.map((c, i) => (
-            <li key={c.name} role="option" aria-selected={i === pick} className={i === pick ? 'on' : ''} onMouseDown={(e) => { e.preventDefault(); choose(c); }}>
+            <li key={c.name} id={`slash-${i}`} role="option" aria-selected={i === pick} className={i === pick ? 'on' : ''} onMouseDown={(e) => { e.preventDefault(); choose(c); }}>
               <span className="slash-name">/{c.name}</span>
               <span className="slash-desc">{c.description}</span>
             </li>
@@ -130,7 +130,9 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
         </ul>
       )}
       <textarea
-        ref={ref} data-testid="composer-input" rows={1} value={draft} disabled={disabled}
+        ref={ref} data-testid="composer-input" rows={1}
+        aria-label={agy ? 'Message to Antigravity' : 'Message to Claude'} aria-autocomplete="list"
+        aria-controls={matches.length ? 'slash-menu' : undefined} aria-activedescendant={matches.length ? `slash-${pick}` : undefined} value={draft} disabled={disabled}
         placeholder={lockedText || (disabled ? `Starting ${agy ? 'Antigravity' : 'Claude Code'}` : suggestion || (agy ? 'Message Antigravity, or type / for commands' : 'Message Claude, or type / for skills and commands'))}
         className={suggestion && !draft ? 'suggesting' : ''}
         onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} onPaste={onPaste}

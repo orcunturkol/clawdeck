@@ -37,7 +37,7 @@ function Editor({ cwd, file, onClose }) {
         </div>
         <button className="ghost" onClick={close}>Close</button>
       </div>
-      <textarea className="mono" value={text ?? ''} disabled={text === null} spellCheck={false} onChange={(e) => { setText(e.target.value); setMsg(''); }} autoFocus />
+      <textarea className="mono" aria-label={file.label} value={text ?? ''} disabled={text === null} spellCheck={false} onChange={(e) => { setText(e.target.value); setMsg(''); }} autoFocus />
       <div className="editor-foot">
         <span className="muted">{msg || (dirty ? 'Unsaved changes' : file.exists ? '' : 'New file, saved on first save')}</span>
         <button onClick={() => { setText(orig); setMsg(''); }} disabled={!dirty}>Revert</button>
@@ -61,7 +61,7 @@ export default function MemorySection({ cwd, rev }) {
         const list = files?.filter((f) => f.group === g) || [];
         return (
           <div key={g}>
-            <h4 className="sub-head">{g === 'Memory' ? 'Memory for this folder' : 'Instructions'}</h4>
+            <h3 className="sub-head">{g === 'Memory' ? 'Memory for this folder' : 'Instructions'}</h3>
             {g === 'Memory' && list.length === 0 && <p className="muted">No memory files for this folder yet.</p>}
             <ul className="items">
               {list.map((f) => (

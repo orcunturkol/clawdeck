@@ -105,7 +105,7 @@ function GitBody() {
         <button className="ghost" onClick={refresh}>Refresh</button>
         {list && <span className="muted">{list.reduce((n, p) => n + p.count, 0)} changes in {list.length} projects</span>}
       </div>
-      {err && <div className="error">{err}</div>}
+      {err && <div className="error err">{err}</div>}
       {list && list.length === 0 && <div className="muted">No git projects found.</div>}
       {list && list.map((p) => <Project key={p.top} p={p} onCode={code} />)}
     </>

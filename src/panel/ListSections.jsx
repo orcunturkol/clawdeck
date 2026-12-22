@@ -9,7 +9,7 @@ function splitSource(c) {
   return { desc, source };
 }
 
-function CommandList({ commands, onInsert, empty }) {
+function CommandList({ commands, onInsert, empty, label }) {
   const [q, setQ] = useState('');
   const list = useMemo(() => {
     const s = q.toLowerCase();
@@ -17,7 +17,7 @@ function CommandList({ commands, onInsert, empty }) {
   }, [q, commands]);
   return (
     <>
-      <input className="search" placeholder="Filter" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="search" aria-label={label} placeholder="Filter" value={q} onChange={(e) => setQ(e.target.value)} />
       {list.length === 0 && <p className="muted">{empty}</p>}
       <ul className="items">
         {list.map((c) => {
@@ -41,7 +41,7 @@ export function SkillsSection({ commands, onInsert }) {
   const skills = commands.filter((c) => !c.builtin);
   return (
     <Section id="skills" title="Skills" icon="spark" summary={skills.length ? String(skills.length) : ''}>
-      <CommandList commands={skills} onInsert={onInsert} empty="No skills match." />
+      <CommandList commands={skills} onInsert={onInsert} empty="No skills match." label="Filter skills" />
     </Section>
   );
 }
@@ -50,7 +50,7 @@ export function CommandsSection({ commands, onInsert }) {
   const builtin = commands.filter((c) => c.builtin);
   return (
     <Section id="commands" title="Commands" icon="slash" summary={builtin.length ? String(builtin.length) : ''}>
-      <CommandList commands={builtin} onInsert={onInsert} empty="No commands match." />
+      <CommandList commands={builtin} onInsert={onInsert} empty="No commands match." label="Filter commands" />
     </Section>
   );
 }

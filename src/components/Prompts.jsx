@@ -22,7 +22,7 @@ function Question({ q, value, onChange }) {
         </label>
       ))}
       <input
-        className="other" placeholder="Other answer" value={other}
+        className="other" aria-label={`Other answer: ${q.question}`} placeholder="Other answer" value={other}
         onChange={(e) => { setOther(e.target.value); onChange(e.target.value ? [e.target.value] : []); }}
       />
     </fieldset>

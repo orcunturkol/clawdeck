@@ -9,6 +9,10 @@ const TOOL_ICON = {
   Agent: 'robot', Task: 'robot', TodoWrite: 'checklist', TaskCreate: 'checklist', TaskUpdate: 'checklist', Skill: 'spark',
 };
 
+// The state of a tool for a screen reader; the dot shows it by color and shape.
+const STATE = { running: 'Running', done: 'Done', error: 'Failed' };
+const Led = ({ status }) => <span className="led" role="img" aria-label={STATE[status] || status} />;
+
 export function toolIcon(name) {
   if (name === 'mcp__clawdeck__browser_navigate') return 'browser';
   if (name.startsWith('mcp__clawdeck__')) return 'cursor';
@@ -83,7 +87,7 @@ function WebSearch({ tool }) {
   return (
     <div className={`tool web ${tool.status}`}>
       <div className="tool-row static">
-        <span className="led" />
+        <Led status={tool.status} />
         <Icon name="globe" />
         <span className="tool-name">{verb}</span>
         <span className="tool-sum">{tool.input.query}</span>
@@ -181,7 +185,7 @@ function GenericTool({ tool, tools }) {
   return (
     <div className={`tool ${tool.status}`}>
       <button className="tool-row" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className="led" />
+        <Led status={tool.status} />
         <Icon name={toolIcon(tool.name)} />
         <span className="tool-name">{label.name}</span>
         {label.server && <span className="tool-server">{label.server}</span>}
@@ -198,7 +202,7 @@ function GenericTool({ tool, tools }) {
             <ul className="substeps">
               {tool.children.map((id) => tools[id] && (
                 <li key={id} className={tools[id].status}>
-                  <span className="led" /> {toolLabel(tools[id].name).name} <span className="tool-sum">{toolSummary(tools[id].name, tools[id].input)}</span>
+                  <Led status={tools[id].status} /> {toolLabel(tools[id].name).name} <span className="tool-sum">{toolSummary(tools[id].name, tools[id].input)}</span>
                 </li>
               ))}
             </ul>

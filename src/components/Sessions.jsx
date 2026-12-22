@@ -23,21 +23,22 @@ export function where(r) {
 
 // The title as a text box: Enter or a click elsewhere keeps the new name, Escape keeps the old one.
 function TitleEdit({ value, className, onDone }) {
+  // Enter and Escape return the focus to the row; a click elsewhere keeps the focus where it went.
   const [text, setText] = useState(value);
   const ended = useRef(false);
-  const done = (save) => {
+  const done = (save, byKey) => {
     if (ended.current) return;
     ended.current = true;
     const name = text.trim();
-    onDone(save && name && name !== value ? name : null);
+    onDone(save && name && name !== value ? name : null, byKey);
   };
   return (
     <input
       className={`title-edit ${className}`} value={text} aria-label="Session name" autoFocus onFocus={(e) => e.target.select()}
       onChange={(e) => setText(e.target.value)} onBlur={() => done(true)}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') done(true);
-        if (e.key === 'Escape') done(false);
+        if (e.key === 'Enter') done(true, true);
+        if (e.key === 'Escape') done(false, true);
       }}
     />
   );
@@ -53,9 +54,11 @@ function useSteady(list, editing) {
   return [...list].sort((a, b) => place(a) - place(b));
 }
 
-function RenameButton({ onClick }) {
+const focusRename = (id) => requestAnimationFrame(() => document.querySelector(`[data-rename="${id}"]`)?.focus());
+
+function RenameButton({ id, onClick }) {
   return (
-    <button className="run-close row-rename" aria-label="Rename this session" title="Rename this session" onClick={onClick}>
+    <button className="run-close row-rename" data-rename={id} aria-label="Rename this session" title="Rename this session" onClick={onClick}>
       <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10l.6-2.4L8 2.2 9.8 4 4.4 9.4zM7 3.2L8.8 5" /></svg>
     </button>
   );
@@ -97,7 +100,7 @@ function Running({ running, activeId, onView, onStop, onClose, onRename, toolsOf
                   <div className="run-main">
                     <span className="led" />
                     <Icon name={PLACE_ICON[where(r)] || 'app'} className="run-icon" />
-                    <TitleEdit value={r.title || r.name} className="run-title" onDone={(name) => { setEditing(null); if (name) onRename(r.sessionId, r.cwd, name, r.provider); }} />
+                    <TitleEdit value={r.title || r.name} className="run-title" onDone={(name, byKey) => { setEditing(null); if (byKey) focusRename(r.sessionId); if (name) onRename(r.sessionId, r.cwd, name, r.provider); }} />
                     <span className="run-meta">{baseName(r.cwd)}, {where(r)}, {label.toLowerCase()}</span>
                   </div>
                 ) : (
@@ -108,7 +111,7 @@ function Running({ running, activeId, onView, onStop, onClose, onRename, toolsOf
                     <span className="run-meta">{baseName(r.cwd)}, {where(r)}, {label.toLowerCase()}</span>
                   </button>
                 )}
-                {editing !== r.sessionId && <RenameButton onClick={() => setEditing(r.sessionId)} />}
+                {editing !== r.sessionId && <RenameButton id={r.sessionId} onClick={() => setEditing(r.sessionId)} />}
                 {r.mine && !open && (
                   <button className="run-close" aria-label="Close this chat" title="Close this chat (its history stays)" onClick={() => onClose(r)}>
                     <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
@@ -132,10 +135,10 @@ export default function Sessions({ cwd, recent, sessions, activeId, running, onN
   const live = new Map((running || []).map((r) => [r.sessionId, r]));
   const [editing, setEditing] = useState(null);
   const rows = useSteady(sessions || [], editing);
-  const tabProps = (id) => ({ role: 'tab', 'aria-selected': tab === id, onClick: () => setTab(id) });
+  const tabProps = (id) => ({ 'aria-pressed': tab === id, onClick: () => setTab(id) });
   return (
     <aside className="sessions">
-      <div className="rail-tabs" role="tablist" aria-label="Sessions">
+      <div className="rail-tabs" role="group" aria-label="Sessions">
         <button {...tabProps('folder')}>This folder</button>
         <button {...tabProps('running')}>Running <span className="tab-count">{running?.length || 0}</span></button>
       </div>
@@ -158,15 +161,15 @@ export default function Sessions({ cwd, recent, sessions, activeId, running, onN
           {sessions?.length === 0 && <p className="muted pad">No sessions in this folder yet.</p>}
           {rows.map((s) => {
             const r = live.get(s.sessionId);
-            const [, tone] = r ? STATUS[r.status] || [r.status, 'busy'] : [];
+            const [label, tone] = r ? STATUS[r.status] || [r.status, 'busy'] : [];
             const cls = `session ${s.sessionId === activeId ? 'on' : ''} ${r ? `live ${tone}` : ''}`;
             const title = s.customTitle || s.summary || 'Untitled session';
-            const meta = <span className="session-meta">{r ? `running in ${where(r)}` : ago(s.lastAnswer || s.lastModified)}{s.gitBranch ? `, ${s.gitBranch}` : ''}</span>;
+            const meta = <span className="session-meta">{r ? `${label.toLowerCase()} in ${where(r)}` : ago(s.lastAnswer || s.lastModified)}{s.gitBranch ? `, ${s.gitBranch}` : ''}</span>;
             return (
               <div key={s.sessionId} className="session-row">
                 {editing === s.sessionId ? (
                   <div className={cls}>
-                    <TitleEdit value={title} className="session-title" onDone={(name) => { setEditing(null); if (name) onRename(s.sessionId, s.cwd || cwd, name, s.provider); }} />
+                    <TitleEdit value={title} className="session-title" onDone={(name, byKey) => { setEditing(null); if (byKey) focusRename(s.sessionId); if (name) onRename(s.sessionId, s.cwd || cwd, name, s.provider); }} />
                     {meta}
                   </div>
                 ) : (
@@ -175,7 +178,7 @@ export default function Sessions({ cwd, recent, sessions, activeId, running, onN
                     {meta}
                   </button>
                 )}
-                {editing !== s.sessionId && <RenameButton onClick={() => setEditing(s.sessionId)} />}
+                {editing !== s.sessionId && <RenameButton id={s.sessionId} onClick={() => setEditing(s.sessionId)} />}
               </div>
             );
           })}
