@@ -27,6 +27,9 @@ function bridgeState(c, m) {
 }
 
 const AGY = 'antigravity';
+// Below this width the three columns do not fit (styles.css has the same number).
+const NARROW = '(max-width: 839px)';
+const isNarrow = () => window.matchMedia(NARROW).matches;
 const AGY_TERMS = 'Clawdeck runs Google Antigravity (agy) with your Google login.\n\n'
   + 'Google\'s Antigravity FAQ says: "Wrapping agy inside third-party coding agents or applications, or automating account rotation, is not supported under consumer plans." '
   + 'Google\'s Antigravity Terms say that third-party access "may be grounds for suspension or termination" of your Antigravity and Gemini CLI accounts.\n\n'
@@ -48,6 +51,24 @@ export default function App() {
   const [rev, setRev] = useState(0);
   const [draft, setDraft] = useState('');
   const [side, setSide] = useState('panel');
+  // A narrow window (small, or zoomed in) shows the chat or the right side, not both.
+  const sideRef = useRef(side);
+  sideRef.current = side;
+  const wideSide = useRef(null); // the side that was open before the window got narrow
+  // Back to the chat. An open memory editor stays, because closing the panel loses its unsaved text.
+  const showChat = useCallback(() => { if (!document.querySelector('.editor')) setSide('none'); }, []);
+  useEffect(() => {
+    const mq = window.matchMedia(NARROW);
+    const apply = () => {
+      if (mq.matches) { wideSide.current = sideRef.current; showChat(); }
+      else if (wideSide.current && sideRef.current === 'none') setSide(wideSide.current);
+    };
+    if (mq.matches) apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, [showChat]);
+  // A pick in the session list must change what is on screen.
+  const toChat = () => { if (isNarrow()) showChat(); };
   const [layout, setLayout] = useState({}); // pane widths in px; styles.css has the defaults
   const [browser, setBrowser] = useState({});
   const [maximized, setMaximized] = useState(false);
@@ -189,6 +210,8 @@ export default function App() {
     const name = id === current.current ? '' : r?.title || r?.name || 'Another chat';
     const note = announcement(e, agentName(chatsRef.current[id]).replace(' Code', ''), name);
     if (note) announce(note);
+    // An approval or a question must be seen.
+    if (e.type === 'permission' && id === current.current && isNarrow()) showChat();
     switch (e.type) {
       case 'sdk': {
         const m = e.msg;
@@ -230,7 +253,7 @@ export default function App() {
         break;
       default: break;
     }
-  }), [loadSessions, patch, announce]);
+  }), [loadSessions, patch, announce, showChat]);
 
   const cur = (sessionId && chats[sessionId]) || blankChat();
   const t = cur.t;
@@ -378,7 +401,7 @@ export default function App() {
 
   const pickDir = async () => {
     const dir = await call('dir:pick');
-    if (dir) openFolder(dir);
+    if (dir) { toChat(); openFolder(dir); }
   };
 
   // reloadPlugins answers with the new skills, commands and agents.
@@ -412,8 +435,8 @@ export default function App() {
       />
       <Sessions
         cwd={cwd} recent={recent} sessions={sessions} activeId={viewing ? viewing.sessionId : sessionId} running={running}
-        onNew={() => { setViewing(null); start(cwd); }} onOpen={(id, provider) => { setViewing(null); start(cwd, id, provider); }}
-        onView={view} onStopShell={stopShell} onCloseChat={closeChat} onRename={rename} onPickDir={pickDir} onDir={openFolder}
+        onNew={() => { toChat(); setViewing(null); start(cwd); }} onOpen={(id, provider) => { toChat(); setViewing(null); start(cwd, id, provider); }}
+        onView={(...a) => { toChat(); view(...a); }} onStopShell={stopShell} onCloseChat={closeChat} onRename={rename} onPickDir={pickDir} onDir={(dir) => { toChat(); openFolder(dir); }}
         tab={railTab} setTab={setRailTab} version={version}
         toolsOf={(id) => (viewing?.sessionId === id && viewT ? viewT.tools : chats[id]?.t.tools)}
       />
@@ -462,7 +485,7 @@ export default function App() {
           liveLimits={chatAccount?.usage} chatAccount={chatAccount}
           setAgent={setAgent}
           settings={settings} setModel={setModel} setEffort={setEffort} setUltracode={setUltracode} setMode={setMode} setAccount={setAccount}
-          onInsert={(text) => setDraft(text)} onPluginsChanged={onPluginsChanged}
+          onInsert={(text) => { setDraft(text); toChat(); }} onPluginsChanged={onPluginsChanged}
         />
       )}
     </div>

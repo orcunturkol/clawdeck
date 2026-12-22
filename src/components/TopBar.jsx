@@ -13,27 +13,27 @@ export default function TopBar({ title, side, setSide, maximized, browserBusy, a
   const [label, ready] = update ? updateLabel(update) : [];
   return (
     <header className="topbar">
-      <div className="brand"><img src="./icon-16.png" srcSet="./icon-16.png 1x, ./icon-32.png 2x" alt="" className="brand-icon" />Clawdeck</div>
+      <div className="brand"><img src="./icon-16.png" srcSet="./icon-16.png 1x, ./icon-32.png 2x" alt="" className="brand-icon" /><span className="narrow-hide">Clawdeck</span></div>
       <h1 className="topbar-title">{title}</h1>
       <div className="topbar-actions">
         {update && (
           <button className="account-chip update-chip" onClick={onUpdate} disabled={!ready}
             title={update.how === 'page' ? 'Open the release page to download the new version.' : 'Clawdeck updates itself and opens again.'}>
-            <Icon name="download" /><span>{label}</span>
+            <Icon name="download" /><span className="narrow-hide">{label}</span>
           </button>
         )}
         {account && (
           <button className={`account-chip ${account.blocked ? 'blocked' : ''}`} onClick={onAccount}
             title={account.agy ? 'This chat runs on Google Antigravity (agy), with the Google login of agy.' : 'The active Claude account. New prompts use it. Click to see all accounts.'}>
-            <Icon name="person" /><span>{account.email || account.name}</span>
+            <Icon name="person" /><span className="narrow-hide">{account.email || account.name}</span>
             {account.blocked && <span className="chip-note">at its limit</span>}
           </button>
         )}
-        {cwd && <button className="account-chip" data-testid="open-vscode" onClick={() => call('editor:open', { dir: cwd }).catch(() => {})} title="Open this project folder in VS Code."><span>Open in VS Code</span></button>}
+        {cwd && <button className="account-chip" data-testid="open-vscode" onClick={() => call('editor:open', { dir: cwd }).catch(() => {})} title="Open this project folder in VS Code."><span><span className="narrow-hide">Open in </span>VS Code</span></button>}
         <div className="side-switch" role="group" aria-label="Right side">
-          <button aria-pressed={side === 'panel'} onClick={() => setSide('panel')}><Icon name="panel" />Panel</button>
-          <button aria-pressed={side === 'browser'} onClick={() => setSide('browser')}>
-            {browserBusy ? <span className="led busy" /> : <Icon name="browser" />}Browser
+          <button aria-pressed={side === 'panel'} onClick={() => setSide('panel')} title="Control panel"><Icon name="panel" /><span className="narrow-hide">Panel</span></button>
+          <button aria-pressed={side === 'browser'} onClick={() => setSide('browser')} title="Browser">
+            {browserBusy ? <span className="led busy" /> : <Icon name="browser" />}<span className="narrow-hide">Browser</span>
           </button>
         </div>
         <div className="win-buttons">

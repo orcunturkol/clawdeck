@@ -378,7 +378,11 @@ const handlers = {
     state.layout = { ...state.layout, ...l };
     saveState();
   },
-  'browser:bounds': (b) => pane.setBounds(b),
+  // The renderer measures in CSS pixels; a native view takes window pixels. They differ when the window is zoomed.
+  'browser:bounds': (b) => {
+    const z = win.webContents.getZoomFactor();
+    pane.setBounds({ x: Math.round(b.x * z), y: Math.round(b.y * z), width: Math.round(b.width * z), height: Math.round(b.height * z) });
+  },
   'browser:hide': () => pane.hide(),
   'browser:state': () => pane.state(),
   'browser:navigate': ({ url }) => pane.navigate(url),
