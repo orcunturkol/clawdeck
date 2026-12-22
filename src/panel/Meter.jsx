@@ -10,7 +10,7 @@ export default function Meter({ label, value, sub }) {
         <span className="meter-label">{label}</span>
         <span className="meter-val">{value == null ? 'No data' : `${Math.round(v)}%`}</span>
       </div>
-      <div className="segments" role="meter" aria-label={label} aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}>
+      <div className="segments" role="meter" aria-label={label} aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={value == null ? 'No data' : undefined}>
         {Array.from({ length: SEGMENTS }, (_, i) => (
           <span key={i} className={`seg ${i < lit ? (i >= SEGMENTS * 0.8 ? 'hot' : 'lit') : ''}`} />
         ))}

@@ -14,7 +14,7 @@ export default function TopBar({ title, side, setSide, maximized, browserBusy, a
   return (
     <header className="topbar">
       <div className="brand"><img src="./icon-16.png" srcSet="./icon-16.png 1x, ./icon-32.png 2x" alt="" className="brand-icon" />Clawdeck</div>
-      <div className="topbar-title">{title}</div>
+      <h1 className="topbar-title">{title}</h1>
       <div className="topbar-actions">
         {update && (
           <button className="account-chip update-chip" onClick={onUpdate} disabled={!ready}
@@ -26,6 +26,7 @@ export default function TopBar({ title, side, setSide, maximized, browserBusy, a
           <button className={`account-chip ${account.blocked ? 'blocked' : ''}`} onClick={onAccount}
             title={account.agy ? 'This chat runs on Google Antigravity (agy), with the Google login of agy.' : 'The active Claude account. New prompts use it. Click to see all accounts.'}>
             <Icon name="person" /><span>{account.email || account.name}</span>
+            {account.blocked && <span className="chip-note">at its limit</span>}
           </button>
         )}
         {cwd && <button className="account-chip" data-testid="open-vscode" onClick={() => call('editor:open', { dir: cwd }).catch(() => {})} title="Open this project folder in VS Code."><span>Open in VS Code</span></button>}

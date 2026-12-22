@@ -81,3 +81,6 @@ export function since(ms) {
   if (m < 60) return `${m} min`;
   return `${Math.floor(m / 60)} h ${m % 60} min`;
 }
+
+// "1 change", "2 changes".
+export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;

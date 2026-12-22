@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call } from '../api.js';
 import Section from './Section.jsx';
+import { plural } from '../format.js';
 
 const REFRESH_MS = 15000;
 
@@ -103,9 +104,9 @@ function GitBody() {
     <>
       <div className="git-bar">
         <button className="ghost" onClick={refresh}>Refresh</button>
-        {list && <span className="muted">{list.reduce((n, p) => n + p.count, 0)} changes in {list.length} projects</span>}
+        {list && <span className="muted">{plural(list.reduce((n, p) => n + p.count, 0), 'change')} in {plural(list.length, 'project')}</span>}
       </div>
-      {err && <div className="error">{err}</div>}
+      {err && <div className="error err">{err}</div>}
       {list && list.length === 0 && <div className="muted">No git projects found.</div>}
       {list && list.map((p) => <Project key={p.top} p={p} onCode={code} />)}
     </>

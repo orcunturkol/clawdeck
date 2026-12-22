@@ -5,7 +5,8 @@ import { home, baseName, folderPath } from './format.js';
 import TopBar from './components/TopBar.jsx';
 import Sessions, { where } from './components/Sessions.jsx';
 import Transcript from './components/Transcript.jsx';
-import Composer from './components/Composer.jsx';
+import Composer, { MODES } from './components/Composer.jsx';
+import { announcement } from './announce.js';
 import Panel from './panel/Panel.jsx';
 import BrowserPane from './components/BrowserPane.jsx';
 import LoginBar, { AgyLoginBar } from './components/LoginBar.jsx';
@@ -72,6 +73,17 @@ export default function App() {
   draftRef.current = draft;
   const drafts = useRef({});
   home.cwd = cwd;
+
+  // One polite status line for screen readers. Messages that come together are read together.
+  const [said, setSaid] = useState('');
+  const saying = useRef({ list: [], timer: 0 });
+  const announce = useCallback((text) => {
+    const q = saying.current;
+    q.list.push(text);
+    clearTimeout(q.timer);
+    setSaid(''); // a region says the same text again only after it was empty
+    q.timer = setTimeout(() => setSaid(q.list.splice(0).join('. ')), 100);
+  }, []);
 
   const patch = useCallback((id, fn) => {
     setChats((all) => {
@@ -172,6 +184,11 @@ export default function App() {
     if (e.type === 'open-folder') { openFolderRef.current(e.cwd); return; }
     const id = e.sessionId;
     if (!id) return;
+    // A chat in the background is named; the open one is not.
+    const r = runningRef.current.find((x) => x.sessionId === id);
+    const name = id === current.current ? '' : r?.title || r?.name || 'Another chat';
+    const note = announcement(e, agentName(chatsRef.current[id]).replace(' Code', ''), name);
+    if (note) announce(note);
     switch (e.type) {
       case 'sdk': {
         const m = e.msg;
@@ -213,7 +230,7 @@ export default function App() {
         break;
       default: break;
     }
-  }), [loadSessions, patch]);
+  }), [loadSessions, patch, announce]);
 
   const cur = (sessionId && chats[sessionId]) || blankChat();
   const t = cur.t;
@@ -294,7 +311,10 @@ export default function App() {
     patch(id, (c) => ({ settings: { ...(c.settings || NO_SETTINGS), [key]: value } }));
     call(channel, { sessionId: id, ...arg }).catch((e) => setError(e.message));
   };
-  const setMode = (mode) => change('mode', mode, 'session:setMode', { mode });
+  const setMode = (mode) => {
+    announce(`Permission mode: ${MODES.find((m) => m.value === mode)?.label || mode}`);
+    change('mode', mode, 'session:setMode', { mode });
+  };
   const setModel = (model) => change('model', model, 'session:setModel', { model: model === 'default' ? '' : model });
   const setEffort = (effort) => change('effort', effort, 'session:setEffort', { effort });
   const setUltracode = (on) => change('ultracode', on, 'session:setUltracode', { on });
@@ -375,7 +395,7 @@ export default function App() {
 
   const empty = (
     <div className="empty">
-      <h1>{baseName(cwd)}</h1>
+      <h2>{baseName(cwd)}</h2>
       <p className="muted">{folderPath(cwd)}</p>
       {agy
         ? <p>{init ? 'Antigravity is ready in this folder, with the Google login of agy.' : 'Starting Antigravity in this folder.'}</p>
@@ -385,6 +405,7 @@ export default function App() {
 
   return (
     <div className={`app side-${side}`} style={{ '--rail-w': layout.rail && `${layout.rail}px`, '--side-w': layout.side && `${layout.side}px`, '--browser-w': layout.browser && `${layout.browser}px` }}>
+      <div className="sr-only" role="status">{said}</div>
       <TopBar
         title={title} side={side} setSide={(v) => setSide(side === v ? 'none' : v)} maximized={maximized} browserBusy={browser.busy}
         account={agy ? { name: 'Antigravity', agy: true } : chatAccount} onAccount={() => setSide('panel')} update={update} onUpdate={runUpdate} cwd={cwd}
@@ -397,9 +418,9 @@ export default function App() {
         toolsOf={(id) => (viewing?.sessionId === id && viewT ? viewT.tools : chats[id]?.t.tools)}
       />
       <main className="chat">
-        <Resizer edge="left" prop="--rail-w" min={180} onDone={(w) => savePane('rail', w)} />
-        {side === 'panel' && <Resizer edge="right" prop="--side-w" min={300} onDone={(w) => savePane('side', w)} />}
-        {side === 'browser' && <Resizer edge="right" prop="--browser-w" min={480} onDone={(w) => savePane('browser', w)} />}
+        <Resizer edge="left" label="Session list width" prop="--rail-w" min={180} onDone={(w) => savePane('rail', w)} />
+        {side === 'panel' && <Resizer edge="right" label="Panel width" prop="--side-w" min={300} onDone={(w) => savePane('side', w)} />}
+        {side === 'browser' && <Resizer edge="right" label="Browser width" prop="--browser-w" min={480} onDone={(w) => savePane('browser', w)} />}
         {viewing && (
           <div className="viewing-bar">
             <span>You are reading a session that runs in {viewing.where === 'terminal' ? 'a terminal tab' : 'another app'} in {baseName(viewing.cwd)}. Reply to it there.</span>

@@ -50,7 +50,7 @@ export default function BrowserPane({ state }) {
         </button>
         <form className="address" onSubmit={go}>
           <input
-            value={address} placeholder="Search or enter address" spellCheck={false}
+            value={address} aria-label="Address" placeholder="Search or enter address" spellCheck={false}
             onFocus={(e) => { setEditing(true); e.target.select(); }} onBlur={() => setEditing(false)}
             onChange={(e) => setAddress(e.target.value)}
           />

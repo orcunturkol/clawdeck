@@ -51,7 +51,7 @@ export default function LoginBar({ onDone, onDismiss }) {
           </p>
           <div className="login-row">
             <input
-              autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code from the sign-in page"
+              autoFocus value={code} onChange={(e) => setCode(e.target.value)} aria-label="Sign-in code" placeholder="Code from the sign-in page"
               onKeyDown={(e) => { if (e.key === 'Enter' && code.trim()) send(); }} spellCheck={false}
             />
             <button className="primary" disabled={!code.trim()} onClick={send}>Log in</button>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { shortPath, tidyPaths } from '../format.js';
+import { plural, shortPath, tidyPaths } from '../format.js';
 import Icon from './Icon.jsx';
 import CopyButton from './CopyButton.jsx';
 
@@ -8,6 +8,10 @@ const TOOL_ICON = {
   Glob: 'magnifier', Grep: 'magnifier', ToolSearch: 'magnifier', WebFetch: 'download', WebSearch: 'globe',
   Agent: 'robot', Task: 'robot', TodoWrite: 'checklist', TaskCreate: 'checklist', TaskUpdate: 'checklist', Skill: 'spark',
 };
+
+// The state of a tool for a screen reader; the dot shows it by color and shape.
+const STATE = { running: 'Running', done: 'Done', error: 'Failed' };
+const Led = ({ status }) => <span className="led" role="img" aria-label={STATE[status] || status} />;
 
 export function toolIcon(name) {
   if (name === 'mcp__clawdeck__browser_navigate') return 'browser';
@@ -43,7 +47,7 @@ export function toolSummary(name, input = {}) {
     case 'WebSearch': return input.query;
     case 'Agent': case 'Task': return `${input.subagent_type || 'agent'}: ${input.description || ''}`;
     case 'Skill': return input.skill;
-    case 'TodoWrite': return `${(input.todos || []).length} items`;
+    case 'TodoWrite': return plural((input.todos || []).length, 'item');
     case 'ToolSearch': return input.query;
     default: {
       const v = Object.values(input).find((x) => typeof x === 'string');
@@ -83,11 +87,11 @@ function WebSearch({ tool }) {
   return (
     <div className={`tool web ${tool.status}`}>
       <div className="tool-row static">
-        <span className="led" />
+        <Led status={tool.status} />
         <Icon name="globe" />
         <span className="tool-name">{verb}</span>
         <span className="tool-sum">{tool.input.query}</span>
-        {sources.length > 0 && <span className="tool-sub">{sources.length} sources</span>}
+        {sources.length > 0 && <span className="tool-sub">{plural(sources.length, 'source')}</span>}
       </div>
       {denied && (
         <p className="tool-note">
@@ -105,7 +109,7 @@ function WebSearch({ tool }) {
             </li>
           ))}
           {!all && sources.length > SHOWN && (
-            <li><button className="link" onClick={() => setAll(true)}>Show {sources.length - SHOWN} more sources</button></li>
+            <li><button className="link" onClick={() => setAll(true)}>Show {plural(sources.length - SHOWN, 'more source')}</button></li>
           )}
         </ul>
       )}
@@ -181,7 +185,7 @@ function GenericTool({ tool, tools }) {
   return (
     <div className={`tool ${tool.status}`}>
       <button className="tool-row" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className="led" />
+        <Led status={tool.status} />
         <Icon name={toolIcon(tool.name)} />
         <span className="tool-name">{label.name}</span>
         {label.server && <span className="tool-server">{label.server}</span>}
@@ -189,7 +193,7 @@ function GenericTool({ tool, tools }) {
           ? <span className="tool-sum tool-title" data-testid="tool-title" title={tidyPaths(tool.input.command)}>{title}</span>
           : <span className="tool-sum">{toolSummary(tool.name, tool.input)}</span>}
         {tool.input.run_in_background && <span className="tool-sub">background</span>}
-        {sub > 0 && <span className="tool-sub">{sub} steps</span>}
+        {sub > 0 && <span className="tool-sub">{plural(sub, 'step')}</span>}
       </button>
       {open && (
         <div className="tool-detail">
@@ -198,7 +202,7 @@ function GenericTool({ tool, tools }) {
             <ul className="substeps">
               {tool.children.map((id) => tools[id] && (
                 <li key={id} className={tools[id].status}>
-                  <span className="led" /> {toolLabel(tools[id].name).name} <span className="tool-sum">{toolSummary(tools[id].name, tools[id].input)}</span>
+                  <Led status={tools[id].status} /> {toolLabel(tools[id].name).name} <span className="tool-sum">{toolSummary(tools[id].name, tools[id].input)}</span>
                 </li>
               ))}
             </ul>

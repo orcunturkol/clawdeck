@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { call } from '../api.js';
 import Section from './Section.jsx';
 
@@ -11,7 +11,12 @@ function Editor({ cwd, file, onClose }) {
     call('memory:read', { cwd, file: file.path }).then((t) => { setText(t); setOrig(t); });
   }, [file.path]);
 
-  const dirty = text !== null && text !== orig;
+  // The box is disabled until the file is read, so it takes the focus then. Escape needs it.
+  const box = useRef(null);
+  const loaded = text !== null;
+  useEffect(() => { if (loaded) box.current.focus(); }, [loaded]);
+
+  const dirty = loaded && text !== orig;
   const save = async () => {
     try {
       await call('memory:write', { cwd, file: file.path, content: text });
@@ -37,7 +42,7 @@ function Editor({ cwd, file, onClose }) {
         </div>
         <button className="ghost" onClick={close}>Close</button>
       </div>
-      <textarea className="mono" value={text ?? ''} disabled={text === null} spellCheck={false} onChange={(e) => { setText(e.target.value); setMsg(''); }} autoFocus />
+      <textarea ref={box} className="mono" aria-label={file.label} value={text ?? ''} disabled={text === null} spellCheck={false} onChange={(e) => { setText(e.target.value); setMsg(''); }} />
       <div className="editor-foot">
         <span className="muted">{msg || (dirty ? 'Unsaved changes' : file.exists ? '' : 'New file, saved on first save')}</span>
         <button onClick={() => { setText(orig); setMsg(''); }} disabled={!dirty}>Revert</button>
@@ -61,7 +66,7 @@ export default function MemorySection({ cwd, rev }) {
         const list = files?.filter((f) => f.group === g) || [];
         return (
           <div key={g}>
-            <h4 className="sub-head">{g === 'Memory' ? 'Memory for this folder' : 'Instructions'}</h4>
+            <h3 className="sub-head">{g === 'Memory' ? 'Memory for this folder' : 'Instructions'}</h3>
             {g === 'Memory' && list.length === 0 && <p className="muted">No memory files for this folder yet.</p>}
             <ul className="items">
               {list.map((f) => (
