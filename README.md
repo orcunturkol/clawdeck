@@ -133,6 +133,11 @@ app with the real `agy`, so `agy` must be installed and signed in.
 - Updates come from GitHub Releases (`electron/update.mjs`). The Windows install
   uses `electron-updater` and installs on restart, with no installer window. A
   Linux clone runs `git pull --ff-only` and `npm run setup`, then opens again.
+- The Appearance section in the panel sets the color of the app (any hue and
+  strength, with safe contrast) and turns the animations on or off.
+- The robot above the message box shows what the open chat does. It is drawn
+  with a part of [pixelcore](https://github.com/xikhar/pixelcore) (MIT), in
+  `src/vendor/pixelcore`, in its own thread. Without WebGL2 it does not show.
 - Icons are 16×16 one-bit pixel drawings in `assets/icons` (made with the
   pixellab-artist agent). `npm run icons` turns them into SVG paths in
   `src/icons.js`; they take the text color, and one icon pixel always covers a

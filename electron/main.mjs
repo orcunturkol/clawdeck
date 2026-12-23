@@ -63,7 +63,7 @@ async function byLastAnswer(list, cwdOf, since) {
 }
 // agyTerms: the user read the warning about Google's terms. agyTitles: names given to Antigravity chats here.
 // agent: the agent of the last new chat ('claude' or 'antigravity'); New session uses it.
-let state = { cwd: HOME, recent: [], webSearch: true, chatSettings: {}, layout: {}, agyTerms: false, agyTitles: {}, agent: 'claude' };
+let state = { cwd: HOME, recent: [], webSearch: true, chatSettings: {}, layout: {}, agyTerms: false, agyTitles: {}, agent: 'claude', look: null };
 
 // A folder on the command line opens there: clawdeck ~/project
 function folderArg(argv, cwd = process.cwd()) {
@@ -266,7 +266,7 @@ function createWindow() {
     frame: false,
     title: 'Clawdeck',
     icon: path.join(ROOT, 'assets/icon.png'),
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1e2124' : '#ecedee',
+    backgroundColor: state.look?.bg?.[nativeTheme.shouldUseDarkColors ? 'dark' : 'light'] || (nativeTheme.shouldUseDarkColors ? '#04262e' : '#e9f4f2'),
     webPreferences: {
       preload: path.join(ROOT, 'electron/preload.cjs'),
       contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true,
@@ -277,7 +277,9 @@ function createWindow() {
   const ses = win.webContents.session;
   ses.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
   ses.setPermissionCheckHandler(() => false);
-  win.loadFile(path.join(ROOT, 'dist/index.html'));
+  // The page reads the look from its address, so the first frame has the right color.
+  const { hue, tint, motion } = state.look || {};
+  win.loadFile(path.join(ROOT, 'dist/index.html'), state.look ? { query: { hue: String(hue), tint: String(tint), motion: motion ? '1' : '0' } } : {});
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
@@ -376,6 +378,13 @@ const handlers = {
   // Pane widths in px, from the drag handles: { rail, side, browser }. Each drag saves one of them.
   'app:setLayout': (l) => {
     state.layout = { ...state.layout, ...l };
+    saveState();
+  },
+  // The color and the animations, from the Appearance section: { hue, tint, motion, bg: { dark, light } }.
+  'app:setLook': ({ hue, tint, motion, bg }) => {
+    const hex = (v) => (/^#[0-9a-f]{6}$/.test(v) ? v : undefined);
+    if (!Number.isFinite(hue) || !Number.isFinite(tint)) throw new Error('Not a color');
+    state.look = { hue, tint, motion: motion !== false, bg: { dark: hex(bg?.dark), light: hex(bg?.light) } };
     saveState();
   },
   // The renderer measures in CSS pixels; a native view takes window pixels. They differ when the window is zoomed.

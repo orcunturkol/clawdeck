@@ -28,8 +28,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@fontsource/ibm-plex-mono": "5.3.0",
-    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@vitejs/plugin-react": "6.1.2",
     "dompurify": "3.5.2",
     "electron": "44.9.1",
@@ -65,6 +64,7 @@
       "dist/**",
       "electron/**",
       "assets/icon.png",
+      "src/vendor/pixelcore/LICENSE",
       "package.json",
       "!node_modules/@anthropic-ai/claude-agent-sdk-*/**",
       "!node_modules/node-pty/**/*.pdb",

@@ -1,12 +1,11 @@
 import { createRoot } from 'react-dom/client';
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/600.css';
-import '@fontsource/ibm-plex-sans/400-italic.css';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource-variable/jetbrains-mono/wght.css';
+import '@fontsource-variable/jetbrains-mono/wght-italic.css';
 import './styles.css';
 import App from './App.jsx';
+import { applyLook } from './look.js';
+
+applyLook();
 
 // One icon pixel = a whole number of screen pixels, so the pixel icons stay sharp.
 function iconSize() {

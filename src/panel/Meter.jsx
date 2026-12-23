@@ -12,7 +12,7 @@ export default function Meter({ label, value, sub }) {
       </div>
       <div className="segments" role="meter" aria-label={label} aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={value == null ? 'No data' : undefined}>
         {Array.from({ length: SEGMENTS }, (_, i) => (
-          <span key={i} className={`seg ${i < lit ? (i >= SEGMENTS * 0.8 ? 'hot' : 'lit') : ''}`} />
+          <span key={i} style={{ '--i': i }} className={`seg ${i < lit ? (i >= SEGMENTS * 0.8 ? 'hot' : 'lit') : ''}`} />
         ))}
       </div>
       {sub && <div className="meter-sub">{sub}</div>}
