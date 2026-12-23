@@ -1,5 +1,4 @@
-// What a chat does now, for the status line and the robot on the deck: { mode, label }.
-// The modes are the ones that src/deck/scene.js can play.
+// What a chat does now, for the status line and the robot in the message box (src/pet.js): { mode, label }.
 const TOOLS = {
   Bash: ['command', 'Running a command'], PowerShell: ['command', 'Running a command'],
   Read: ['read', 'Reading'], Glob: ['search', 'Searching the files'], Grep: ['search', 'Searching the files'], ToolSearch: ['search', 'Looking for a tool'],

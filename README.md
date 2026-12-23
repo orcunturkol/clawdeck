@@ -27,13 +27,13 @@ MCP servers, and shows them in one window. Anthropic does not make Clawdeck.
   Antigravity CLI (`agy`) and its Google login. Read the warning about Google's terms in the app first.
 - **Updates itself** on Windows and Linux.
 
-![Chat with tool rows, the robot at its workbench, and the control panel with session settings and usage limits](docs/screenshots/chat.png)
+![Chat with tool rows, the small robot in the message box, and the control panel with session settings and usage limits](docs/screenshots/chat.png)
 
 | | |
 |---|---|
 | ![Edit approval with a diff](docs/screenshots/approval.png) | ![Claude drives the browser pane](docs/screenshots/browser.png) |
 | Approve or deny each edit, with the diff. | Claude opens and clicks pages in a live browser pane. |
-| ![Running tab with shells and their ports](docs/screenshots/running.png) | ![Light theme in violet, with the color settings](docs/screenshots/light.png) |
+| ![Running tab with shells and their ports](docs/screenshots/running.png) | ![Light theme in violet, with the color and sound settings](docs/screenshots/light.png) |
 | Every running chat and shell on this PC, with a Stop button. | Light and dark follow the desktop theme. You pick the color. |
 
 To install on Windows or Linux, see [INSTALL.md](INSTALL.md).
@@ -137,9 +137,9 @@ app with the real `agy`, so `agy` must be installed and signed in.
   Linux clone runs `git pull --ff-only` and `npm run setup`, then opens again.
 - The Appearance section in the panel sets the color of the app (any hue and
   strength, with safe contrast) and turns the animations on or off.
-- The robot above the message box shows what the open chat does. It is drawn
-  with a part of [pixelcore](https://github.com/xikhar/pixelcore) (MIT), in
-  `src/vendor/pixelcore`, in its own thread. Without WebGL2 it does not show.
+- The small robot in the message box follows the open chat: it looks at the text
+  that you type, jumps when you send it, and waves when Claude waits for you. It is
+  one picture (`src/assets/pet.png`) with the poses in `src/pet.js`, and no WebGL.
 - Sounds: `src/sound.js` maps the events of a chat to sounds, and `src/player.js` plays them with Web
   Audio. The built-in ones are recipes in `src/samples.js`, so no sound files ship. Your own files are
   copied to `sounds/` in the app profile. Events that the message stream does not report come from

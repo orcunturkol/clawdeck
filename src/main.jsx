@@ -7,10 +7,11 @@ import { applyLook } from './look.js';
 
 applyLook();
 
-// One icon pixel = a whole number of screen pixels, so the pixel icons stay sharp.
+// One art pixel = a whole number of screen pixels, so the icons and the robot stay sharp.
 function iconSize() {
   const r = window.devicePixelRatio || 1;
   document.documentElement.style.setProperty('--icon', `${(16 * Math.max(1, Math.round(r))) / r}px`);
+  document.documentElement.style.setProperty('--pet-px', `${Math.max(1, Math.round(2 * r)) / r}px`);
 }
 iconSize();
 window.addEventListener('resize', iconSize);
