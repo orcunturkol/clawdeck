@@ -35,7 +35,7 @@ const LOCATE = (ref) => `(() => {
   el.scrollIntoView({ block: 'center', inline: 'center' });
   const r = el.getBoundingClientRect();
   const old = el.style.outline;
-  el.style.outline = '3px solid #e8a33d';
+  el.style.outline = '3px solid #f0a93c';
   setTimeout(() => { el.style.outline = old; }, 900);
   return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
 })()`;

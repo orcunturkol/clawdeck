@@ -4,11 +4,12 @@ import Tool from './Tool.jsx';
 import Prompts from './Prompts.jsx';
 import Icon from './Icon.jsx';
 import { duration } from '../format.js';
+import { activity } from '../activity.js';
 
 function Thinking({ text, live }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="thinking">
+    <div className={`thinking ${live ? 'live' : ''}`}>
       <button className="tool-row" onClick={() => setOpen(!open)} aria-expanded={open}>
         <Icon name="bubble" />
         <span className="tool-name">{live ? 'Thinking' : 'Thought'}</span>
@@ -76,7 +77,7 @@ export default function Transcript({ t, answer, empty }) {
         {t.items.map((item) => <Item key={item.id} item={item} tools={t.tools} />)}
         {live.map(([k, b]) => (b.type === 'thinking' ? <Thinking key={`l${k}`} text={b.text} live /> : <Markdown key={`l${k}`} text={b.text} />))}
         <Prompts permissions={t.permissions} answer={answer} />
-        {t.running && !t.permissions.length && <p className="working"><span className="led" />{t.status === 'compacting' ? 'Compacting' : 'Working'}</p>}
+        {t.running && !t.permissions.length && <p className="working"><span className="led" />{activity(t).label}<span className="dots" aria-hidden>...</span></p>}
       </div>
     </div>
   );
