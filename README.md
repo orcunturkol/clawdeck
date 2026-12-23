@@ -25,14 +25,14 @@ MCP servers, and shows them in one window. Anthropic does not make Clawdeck.
   Antigravity CLI (`agy`) and its Google login. Read the warning about Google's terms in the app first.
 - **Updates itself** on Windows and Linux.
 
-![Chat with tool rows, and the control panel with session settings, usage limits and MCP servers](docs/screenshots/chat.png)
+![Chat with tool rows, the robot at its workbench, and the control panel with session settings and usage limits](docs/screenshots/chat.png)
 
 | | |
 |---|---|
 | ![Edit approval with a diff](docs/screenshots/approval.png) | ![Claude drives the browser pane](docs/screenshots/browser.png) |
 | Approve or deny each edit, with the diff. | Claude opens and clicks pages in a live browser pane. |
-| ![Running tab with a shell and its port](docs/screenshots/running.png) | ![Light theme](docs/screenshots/light.png) |
-| Every running chat and shell on this PC, with a Stop button. | Light and dark follow the desktop theme. |
+| ![Running tab with shells and their ports](docs/screenshots/running.png) | ![Light theme in violet, with the color settings](docs/screenshots/light.png) |
+| Every running chat and shell on this PC, with a Stop button. | Light and dark follow the desktop theme. You pick the color. |
 
 To install on Windows or Linux, see [INSTALL.md](INSTALL.md).
 

@@ -46,14 +46,16 @@ export default function Deck({ t, chatId }) {
     const size = () => {
       if (!box.current) return; // the deck failed and went away
       const dpr = window.devicePixelRatio || 1;
-      pos.current.scale = Math.max(1, Math.round(2 * dpr)) / dpr;
+      let px = Math.max(1, Math.round(2 * dpr));
+      while ((W * px) / dpr < box.current.clientWidth) px++; // the room fills the strip
+      pos.current.scale = px / dpr;
       el.style.width = `${W * pos.current.scale}px`;
       el.style.height = `${H * pos.current.scale}px`;
       box.current.style.height = el.style.height;
       place();
     };
     size();
-    const ro = new ResizeObserver(place);
+    const ro = new ResizeObserver(size);
     ro.observe(box.current);
     window.addEventListener('resize', size);
     let shown = true;
