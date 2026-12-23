@@ -367,16 +367,16 @@ pre.diff .add { background: var(--add); }
   display: block; width: 100%; resize: none; border: 0; background: none; outline: none;
   padding: 12px 14px 6px; font-size: 14px; line-height: 1.5; max-height: 320px;
 }
-/* The robot stands on the button row, next to the text. main.jsx sets --pet-px, the size of one art pixel. */
-.composer textarea { padding-right: calc(20 * var(--pet-px) + 18px); }
+/* The robot stands in the Send button and looks out over its top edge. main.jsx sets --pet-px, the size of one art pixel. */
+.pet-button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; }
 .pet {
-  position: absolute; right: 12px; bottom: 100%; width: calc(20 * var(--pet-px)); height: calc(20 * var(--pet-px)); pointer-events: none;
+  align-self: flex-end; flex-shrink: 0; width: calc(20 * var(--pet-px)); height: calc(20 * var(--pet-px)); margin: -30px -4px -6px -6px;
   background: 0 0 / auto 100% no-repeat; background-position-x: calc(-20 * var(--pet-px) * var(--frame, 0)); image-rendering: pixelated;
 }
 /* The box grows with the typed text, not with its hint, so the hint stays on one line. */
 .composer textarea:not(.suggesting)::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .composer textarea.suggesting::placeholder { color: var(--ink-2); }
-.composer-bar { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 8px 8px 10px; }
+.composer-bar { display: flex; align-items: center; gap: 10px; padding: 6px 8px 8px 10px; }
 .composer-bar button { white-space: nowrap; flex-shrink: 0; }
 .composer { container-type: inline-size; }
 /* A narrow chat (for example with the browser open) keeps only the icons. */

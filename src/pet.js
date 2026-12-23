@@ -1,4 +1,4 @@
-// The small robot in the message box: which pose belongs to what the chat does.
+// The small robot in the Send button: which pose belongs to what the chat does.
 // The frames of src/assets/pet.png, 20 x 20 pixels each, from left to right.
 export const FRAMES = ['still', 'blink', 'look', 'lookRight', 'crouch', 'jump', 'think1', 'think2', 'work1', 'work2', 'wave1', 'wave2', 'happy', 'sad'];
 
