@@ -140,3 +140,25 @@ test('composer: paste and drop become [imageN] and [fileN] in the text', async (
     await app.close();
   }
 });
+
+test('sounds: mute, volume and the choice for an event survive a restart', async () => {
+  let { app, page } = await launch();
+  try {
+    await page.getByRole('switch', { name: 'Mute all sounds' }).click();
+    await page.locator('.volume input').first().fill('0.2');
+    const row = page.getByTestId('sound-question');
+    await row.locator('.item-main').click();
+    await row.locator('select').selectOption('coin');
+    await page.waitForTimeout(800); // the save waits 300 ms
+  } finally {
+    await app.close();
+  }
+  ({ app, page } = await launch());
+  try {
+    await page.waitForFunction(() => document.querySelector('.volume-val')?.textContent === '20%');
+    assert.equal(await page.getByRole('switch', { name: 'Mute all sounds' }).getAttribute('aria-checked'), 'true');
+    assert.equal(await page.getByTestId('sound-question').locator('.item-meta').textContent(), 'Coin');
+  } finally {
+    await app.close();
+  }
+});

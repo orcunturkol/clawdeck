@@ -20,6 +20,8 @@ MCP servers, and shows them in one window. Anthropic does not make Clawdeck.
   over at any time.
 - **Running sessions.** Every Claude Code session and shell on the PC, with its ports and a Stop
   button. Rename sessions; the session that Claude answered last is at the top.
+- **Sounds.** A sound when Claude finishes, asks a question or waits for you. Mute, set the volume, and
+  pick the sound of each event: a built-in one, your own file, or one from the game-sounds plugin.
 - **Remote control.** Continue a chat in the Claude app or on claude.ai.
 - **Google Antigravity chats.** Set Agent to Antigravity in the Session section. The chat runs on the
   Antigravity CLI (`agy`) and its Google login. Read the warning about Google's terms in the app first.
@@ -138,6 +140,12 @@ app with the real `agy`, so `agy` must be installed and signed in.
 - The robot above the message box shows what the open chat does. It is drawn
   with a part of [pixelcore](https://github.com/xikhar/pixelcore) (MIT), in
   `src/vendor/pixelcore`, in its own thread. Without WebGL2 it does not show.
+- Sounds: `src/sound.js` maps the events of a chat to sounds, and `src/player.js` plays them with Web
+  Audio. The built-in ones are recipes in `src/samples.js`, so no sound files ship. Your own files are
+  copied to `sounds/` in the app profile. Events that the message stream does not report come from
+  Claude Code hooks that only watch (`electron/session.mjs`).
+- With the game-sounds plugin installed, chats in Clawdeck start with it off, so an event does not make
+  two sounds. This is a setting of the chat process; `~/.claude/settings.json` and terminals keep theirs.
 - Icons are 16×16 one-bit pixel drawings in `assets/icons` (made with the
   pixellab-artist agent). `npm run icons` turns them into SVG paths in
   `src/icons.js`; they take the text color, and one icon pixel always covers a
