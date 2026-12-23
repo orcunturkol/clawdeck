@@ -40,11 +40,6 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
   }, [slash, commands]);
 
   useEffect(() => setPick(0), [slash]);
-  useEffect(() => {
-    const el = ref.current;
-    el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight, 320) + 'px';
-  }, [draft]);
   useEffect(() => { if (!disabled) ref.current.focus(); }, [disabled]);
 
   const send = () => {
@@ -141,7 +136,6 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
         onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} onPaste={onPaste}
       />
       <div className="composer-bar">
-        <Pet t={petChat} chatId={petChatId} draft={draft} sent={sent} />
         <label className="mode">
           <span className="sr-only">Permission mode</span>
           <select value={mode} onChange={(e) => setMode(e.target.value)} title="Shift+Tab cycles modes">
@@ -160,9 +154,12 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
           <Icon name="phone" /><span className="label">Remote control</span>
         </button>
         <span className="hint">{suggestion && !draft ? 'Tab or → takes the suggestion, Enter sends' : 'Enter to send, Shift+Enter for a new line'}</span>
-        {running
-          ? <button className="stop" aria-label="Stop" onClick={onStop}><Icon name="stop" /><span className="label">Stop</span></button>
-          : <button className="primary" aria-label="Send" onClick={send} disabled={disabled || !draft.trim()}><Icon name="send" /><span className="label">Send</span></button>}
+        {/* One button, so the robot in it stays when Send becomes Stop. */}
+        <button className={`pet-button ${running ? 'stop' : 'primary'}`} aria-label={running ? 'Stop' : 'Send'} onClick={running ? onStop : send} disabled={!running && (disabled || !draft.trim())}>
+          <Pet t={petChat} chatId={petChatId} draft={draft} sent={sent} />
+          {running && <Icon name="stop" />}
+          <span className="label">{running ? 'Stop' : 'Send'}</span>
+        </button>
       </div>
     </div>
   );
