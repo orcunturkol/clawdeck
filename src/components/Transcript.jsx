@@ -77,7 +77,7 @@ export default function Transcript({ t, answer, empty }) {
         {t.items.map((item) => <Item key={item.id} item={item} tools={t.tools} />)}
         {live.map(([k, b]) => (b.type === 'thinking' ? <Thinking key={`l${k}`} text={b.text} live /> : <Markdown key={`l${k}`} text={b.text} />))}
         <Prompts permissions={t.permissions} answer={answer} />
-        {t.running && !t.permissions.length && <p className="working"><span className="led" />{activity(t).label}<span className="dots" aria-hidden>...</span></p>}
+        {t.running && !t.permissions.length && <p className="working"><span className="led" /><span key={activity(t).label} className="working-label">{activity(t).label}</span><span className="dots" aria-hidden>...</span></p>}
       </div>
     </div>
   );

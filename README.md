@@ -110,7 +110,10 @@ To install on Windows or Linux, see [INSTALL.md](INSTALL.md).
 - The Appearance section in the panel sets the color of the app (any hue and
   strength, with safe contrast) and turns the animations on or off.
 - The small robot in the Send button follows the open chat: it looks at the text
-  that you type, jumps when you send it, and waves when Claude waits for you. It is
+  that you type, jumps when you send it, and waves when Claude waits for you. Each
+  kind of tool has its own pose (a book, a pencil, a magnifier). In a quiet chat its
+  eyes follow the pointer, a click on it (without a text in the box) makes it dance,
+  flip or spin, a file over the box makes it lift its arms, and it sleeps after a minute. It is
   one picture (`src/assets/pet.png`) with the poses in `src/pet.js`, and no WebGL.
 - Sounds: `src/sound.js` maps the events of a chat to sounds, and `src/player.js` plays them with Web
   Audio. The built-in ones are recipes in `src/samples.js`, so no sound files ship. Your own files are
