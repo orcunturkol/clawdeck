@@ -360,13 +360,6 @@ pre.diff .add { background: var(--add); }
 .option-desc { display: block; color: var(--ink-2); font-size: 12.5px; }
 .other { width: 100%; margin-top: 2px; }
 
-
-/* The deck: the robot's room on top of the composer (Deck.jsx). Its canvas is 410 x 32 art pixels. */
-.deck { position: relative; flex-shrink: 0; height: 64px; margin: 0 auto -1px; overflow: hidden; border: 1px solid var(--field); border-bottom: 0; border-radius: 6px 6px 0 0; box-sizing: content-box; max-width: 818px; width: calc(100% - 66px); background: oklch(0.3 calc(0.05 * var(--tint)) var(--hue)); cursor: pointer; }
-.deck canvas { display: block; image-rendering: pixelated; opacity: 0; transition: opacity 0.4s; }
-.deck.ready canvas { opacity: 1; }
-.deck + .composer { border-top-left-radius: 0; border-top-right-radius: 0; }
-
 /* Composer */
 .composer { position: relative; margin: 0 auto 16px; width: calc(100% - 64px); max-width: 820px; background: var(--panel); border: 1px solid var(--field); border-radius: 6px; }
 .composer:has(textarea:focus) { border-color: var(--focus); outline: 2px solid var(--focus); outline-offset: -1px; }
@@ -374,10 +367,16 @@ pre.diff .add { background: var(--add); }
   display: block; width: 100%; resize: none; border: 0; background: none; outline: none;
   padding: 12px 14px 6px; font-size: 14px; line-height: 1.5; max-height: 320px;
 }
+/* The robot stands on the button row, next to the text. main.jsx sets --pet-px, the size of one art pixel. */
+.composer textarea { padding-right: calc(20 * var(--pet-px) + 18px); }
+.pet {
+  position: absolute; right: 12px; bottom: 100%; width: calc(20 * var(--pet-px)); height: calc(20 * var(--pet-px)); pointer-events: none;
+  background: 0 0 / auto 100% no-repeat; background-position-x: calc(-20 * var(--pet-px) * var(--frame, 0)); image-rendering: pixelated;
+}
 /* The box grows with the typed text, not with its hint, so the hint stays on one line. */
 .composer textarea:not(.suggesting)::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .composer textarea.suggesting::placeholder { color: var(--ink-2); }
-.composer-bar { display: flex; align-items: center; gap: 10px; padding: 6px 8px 8px 10px; }
+.composer-bar { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 8px 8px 10px; }
 .composer-bar button { white-space: nowrap; flex-shrink: 0; }
 .composer { container-type: inline-size; }
 /* A narrow chat (for example with the browser open) keeps only the icons. */
@@ -623,7 +622,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; heigh
   .app.side-panel .chat, .app.side-browser .chat { display: none; }
   .transcript-inner { padding: 16px 16px 12px; }
   .composer, .error-bar, .login-bar, .viewing-bar { width: calc(100% - 16px); }
-  .deck { width: calc(100% - 18px); }
   .login-row { flex-wrap: wrap; }
   /* The window buttons stay; labels give way. The names stay for screen readers. */
   .topbar { gap: 8px; padding-left: 10px; }
@@ -645,8 +643,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; heigh
   .account-chip { padding: 3px 5px; }
 }
 @media (max-height: 500px) {
-  .deck { display: none; }
-  .deck + .composer { border-radius: 6px; }
   .composer textarea { max-height: 30vh; }
   .folder { padding: 6px 12px 4px; }
   .rail-foot { padding: 2px 14px; }

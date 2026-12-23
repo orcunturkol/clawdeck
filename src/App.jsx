@@ -5,7 +5,6 @@ import { home, baseName, folderPath } from './format.js';
 import TopBar from './components/TopBar.jsx';
 import Sessions, { where } from './components/Sessions.jsx';
 import Transcript from './components/Transcript.jsx';
-import Deck from './components/Deck.jsx';
 import Composer, { MODES } from './components/Composer.jsx';
 import { announcement } from './announce.js';
 import { hear, loadSound } from './player.js';
@@ -472,7 +471,6 @@ export default function App() {
             <button className="ghost" onClick={() => { setError(''); patch(current.current, () => ({ error: '' })); }}>Dismiss</button>
           </div>
         )}
-        <Deck t={shown || t} chatId={viewing ? viewing.sessionId : sessionId} />
         <Composer
           running={t.running} disabled={!sessionId || Boolean(viewing)} commands={init?.commands || []}
           mode={settings.mode} setMode={setMode} draft={draft} setDraft={setDraft}
@@ -480,6 +478,7 @@ export default function App() {
           remote={cur.remote} setRemote={setRemote}
           suggestion={viewing || t.running ? '' : cur.suggestion}
           lockedText={viewing ? 'Go back to your session to write a message' : ''}
+          petChat={shown || t} petChatId={viewing ? viewing.sessionId : sessionId}
           onSend={send} onStop={() => call('session:interrupt', { sessionId: current.current })}
         />
       </main>

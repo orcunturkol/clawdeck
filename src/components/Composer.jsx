@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
+import Pet from './Pet.jsx';
 import { insertToken, buildSend } from '../composerTokens.js';
 
 export const MODES = [
@@ -20,7 +21,7 @@ function readImage(file) {
   });
 }
 
-export default function Composer({ running, disabled, commands, mode, setMode, webSearch, setWebSearch, onSend, onStop, draft, setDraft, lockedText, suggestion, remote, setRemote, provider, modes }) {
+export default function Composer({ running, disabled, commands, mode, setMode, webSearch, setWebSearch, onSend, onStop, draft, setDraft, lockedText, suggestion, remote, setRemote, provider, modes, petChat, petChatId }) {
   const agy = provider === 'antigravity';
   // Antigravity has fewer permission modes than Claude Code.
   const shownModes = modes ? MODES.filter((m) => modes.includes(m.value)) : MODES;
@@ -29,6 +30,7 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
   const [attachments, setAttachments] = useState({});
   const counts = useRef({ image: 0, file: 0 });
   const [pick, setPick] = useState(0);
+  const [sent, setSent] = useState(0); // the robot jumps for each prompt
   const ref = useRef(null);
 
   const slash = /^\/\S*$/.test(draft) ? draft.slice(1).toLowerCase() : null;
@@ -49,6 +51,7 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
     if (!draft.trim()) return;
     const out = buildSend(draft, attachments);
     onSend(out.text, out.images);
+    setSent((n) => n + 1);
     setDraft('');
     setAttachments({});
     counts.current = { image: 0, file: 0 };
@@ -138,6 +141,7 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
         onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} onPaste={onPaste}
       />
       <div className="composer-bar">
+        <Pet t={petChat} chatId={petChatId} draft={draft} sent={sent} />
         <label className="mode">
           <span className="sr-only">Permission mode</span>
           <select value={mode} onChange={(e) => setMode(e.target.value)} title="Shift+Tab cycles modes">
