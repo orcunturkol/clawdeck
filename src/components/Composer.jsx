@@ -40,11 +40,6 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
   }, [slash, commands]);
 
   useEffect(() => setPick(0), [slash]);
-  useEffect(() => {
-    const el = ref.current;
-    el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight, 320) + 'px';
-  }, [draft]);
   useEffect(() => { if (!disabled) ref.current.focus(); }, [disabled]);
 
   const send = () => {

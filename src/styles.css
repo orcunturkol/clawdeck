@@ -365,7 +365,7 @@ pre.diff .add { background: var(--add); }
 .composer:has(textarea:focus) { border-color: var(--focus); outline: 2px solid var(--focus); outline-offset: -1px; }
 .composer textarea {
   display: block; width: 100%; resize: none; border: 0; background: none; outline: none;
-  padding: 12px 14px 6px; font-size: 14px; line-height: 1.5; max-height: 320px;
+  padding: 12px 14px 6px; font-size: 14px; line-height: 1.5; max-height: 320px; field-sizing: content;
 }
 /* The robot stands in the Send button and looks out over its top edge. main.jsx sets --pet-px, the size of one art pixel. */
 .pet-button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; }
