@@ -27,6 +27,8 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
   const counts = useRef({ image: 0, file: 0 });
   const [pick, setPick] = useState(0);
   const [sent, setSent] = useState(0); // the robot jumps for each prompt
+  const [fed, setFed] = useState(0); // and takes each file
+  const [dragging, setDragging] = useState(false); // files are over the box
   const ref = useRef(null);
 
   const slash = /^\/\S*$/.test(draft) ? draft.slice(1).toLowerCase() : null;
@@ -85,6 +87,7 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
       ({ text, caret } = insertToken(text, caret, token));
     }
     setAttachments((prev) => ({ ...prev, ...added }));
+    setFed((n) => n + 1);
     setDraft(text);
     requestAnimationFrame(() => { el.focus(); el.setSelectionRange(caret, caret); });
   };
@@ -101,6 +104,7 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
   };
 
   const onDrop = async (e) => {
+    setDragging(false);
     const files = [...e.dataTransfer.files];
     if (!files.length) return;
     e.preventDefault();
@@ -112,7 +116,11 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
   };
 
   return (
-    <div className="composer" onDrop={onDrop} onDragOver={(e) => e.preventDefault()}>
+    <div
+      className={`composer ${dragging ? 'dragging' : ''}`} onDrop={onDrop} onDragOver={(e) => e.preventDefault()}
+      onDragEnter={(e) => { if (e.dataTransfer.types.includes('Files')) setDragging(true); }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDragging(false); }}
+    >
       {matches.length > 0 && (
         <ul className="slash-menu" id="slash-menu" role="listbox" aria-label="Skills and commands">
           {matches.map((c, i) => (
@@ -152,7 +160,7 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
         <span className="hint">{suggestion && !draft ? 'Tab or → takes the suggestion, Enter sends' : 'Enter to send, Shift+Enter for a new line'}</span>
         {/* One button, so the robot in it stays when Send becomes Stop. */}
         <button className={`pet-button ${running ? 'stop' : 'primary'}`} aria-label={running ? 'Stop' : 'Send'} onClick={running ? onStop : send} disabled={!running && (disabled || !draft.trim())}>
-          <Pet t={petChat} chatId={petChatId} draft={draft} sent={sent} />
+          <Pet t={petChat} chatId={petChatId} draft={draft} sent={sent} dragging={dragging} fed={fed} />
           {running && <Icon name="stop" />}
           <span className="label">{running ? 'Stop' : 'Send'}</span>
         </button>

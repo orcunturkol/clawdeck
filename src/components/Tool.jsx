@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { plural, shortPath, tidyPaths } from '../format.js';
 import Icon from './Icon.jsx';
 import CopyButton from './CopyButton.jsx';
@@ -11,7 +11,11 @@ const TOOL_ICON = {
 
 // The state of a tool for a screen reader; the dot shows it by color and shape.
 const STATE = { running: 'Running', done: 'Done', error: 'Failed' };
-const Led = ({ status }) => <span className="led" role="img" aria-label={STATE[status] || status} />;
+// It pops when the state changes, but not when a chat with old tools opens.
+function Led({ status }) {
+  const first = useRef(status);
+  return <span className={`led ${status === first.current ? '' : 'pop'}`} role="img" aria-label={STATE[status] || status} />;
+}
 
 export function toolIcon(name) {
   if (name === 'mcp__clawdeck__browser_navigate') return 'browser';

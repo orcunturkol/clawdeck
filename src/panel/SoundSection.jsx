@@ -30,10 +30,11 @@ function SoundEvent({ ev, files, reload }) {
   const settings = useSound();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
+  const [plays, setPlays] = useState(0); // each play moves the Play icon
   const c = choiceOf(settings, ev.key);
   const own = files?.own || [];
   const known = SAMPLES[c.sound] || !files || own.includes(c.sound) || files.packs.some((p) => p.files.includes(c.sound));
-  const test = () => { setError(''); playChoice(ev.key).catch(() => setError('This sound file does not play. Pick another sound.')); };
+  const test = () => { setError(''); setPlays((n) => n + 1); playChoice(ev.key).catch(() => setError('This sound file does not play. Pick another sound.')); };
   // A change plays the sound once, but not while everything is muted. The Play button always plays.
   const preview = () => { if (!settings.muted) test(); };
   const pick = (sound) => { setChoice(ev.key, { sound }); preview(); };
@@ -61,7 +62,7 @@ function SoundEvent({ ev, files, reload }) {
           <span className="item-meta">{known ? nameOf(c.sound) : 'File is missing'}</span>
         </button>
         <button className="ghost icon" aria-label={`Play the sound for ${ev.label}`} title="Play" onClick={test}>
-          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7L9 6z" /></svg>
+          <svg key={plays} className={plays ? 'pop' : ''} viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7L9 6z" /></svg>
         </button>
         <Switch on={c.on} label={`Sound for ${ev.label}`} onChange={(on) => setChoice(ev.key, { on })} />
       </div>
