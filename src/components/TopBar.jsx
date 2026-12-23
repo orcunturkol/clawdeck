@@ -2,7 +2,7 @@ import { call } from '../api.js';
 import Icon from './Icon.jsx';
 
 // What the update button says at each step; a button without a click is busy.
-function updateLabel(u) {
+export function updateLabel(u) {
   if (u.step === 'downloading') return [`Downloading ${u.version}, ${u.percent || 0}%`, false];
   if (u.step === 'installing') return [`Updating to ${u.version}`, false];
   if (u.step === 'ready') return [`Restart to update to ${u.version}`, true];

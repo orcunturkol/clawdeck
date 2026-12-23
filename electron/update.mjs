@@ -30,7 +30,7 @@ function newer(a, b) {
 // The newest release on GitHub, or null when it cannot be read (offline, no release yet).
 async function latestRelease() {
   try {
-    const r = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
+    const r = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(10000) });
     if (!r.ok) return null;
     return String((await r.json()).tag_name || '').replace(/^v/, '') || null;
   } catch {
@@ -71,15 +71,17 @@ export class Updater {
     return this.state && { ...this.state, how: this.how };
   }
 
+  // Answers 'update', 'newest', 'offline', or 'none' for a copy that cannot update itself.
   async check() {
-    if (!this.how || this.state?.step === 'installing') return this.view();
+    if (!this.how) return 'none';
+    if (this.state?.step === 'installing') return 'update';
     if (this.how === 'app') {
-      if (!this.state) await updater.autoUpdater.checkForUpdates().catch(() => null);
-      return this.view();
+      const ok = this.state || await updater.autoUpdater.checkForUpdates().catch(() => null);
+      return this.state ? 'update' : ok ? 'newest' : 'offline';
     }
     const version = await latestRelease();
     if (version && newer(version, app.getVersion())) this.set({ version, step: 'available' });
-    return this.view();
+    return this.state ? 'update' : version ? 'newest' : 'offline';
   }
 
   async install() {
@@ -101,8 +103,17 @@ export class Updater {
       this.set({ step: 'available' });
       throw e;
     }
+    this.state = null;
+    this.restart();
+  }
+
+  restart() {
+    if (this.state?.step === 'installing') throw new Error('Clawdeck updates now. It opens again when the update is ready.');
+    // A quit installs a downloaded update, so Clawdeck must open after the installer, not next to it.
+    if (this.how === 'app' && this.state?.step === 'ready') return this.install();
     this.beforeQuit();
     app.relaunch();
     app.quit();
+    return undefined;
   }
 }

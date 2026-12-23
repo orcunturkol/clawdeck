@@ -372,12 +372,17 @@ export default function App() {
     }
   };
 
-  // Clawdeck closes and opens again on the new version, so working chats stop.
+  // Clawdeck closes for an update or a restart, so working chats stop.
+  const workingNote = () => {
+    const working = runningRef.current.filter((r) => r.mine && r.status !== 'idle').length;
+    return !working ? '' : working === 1 ? '\n\nA chat is working. It will stop.' : `\n\n${working} chats are working. They will stop.`;
+  };
+  const restart = () => {
+    if (window.confirm(`Restart Clawdeck? Your chats stay in the list.${workingNote()}`)) call('app:restart').catch((e) => setError(e.message));
+  };
   const runUpdate = () => {
     if (update.how !== 'page') {
-      const working = runningRef.current.filter((r) => r.mine && r.status !== 'idle').length;
-      const note = !working ? '' : working === 1 ? '\n\nA chat is working. It will stop.' : `\n\n${working} chats are working. They will stop.`;
-      if (!window.confirm(`Update Clawdeck to ${update.version}? Clawdeck closes and opens again.${note}`)) return;
+      if (!window.confirm(`Update Clawdeck to ${update.version}? Clawdeck closes and opens again.${workingNote()}`)) return;
     }
     call('app:update').catch((e) => setError(e.message));
   };
@@ -440,7 +445,7 @@ export default function App() {
         cwd={cwd} recent={recent} sessions={sessions} activeId={viewing ? viewing.sessionId : sessionId} running={running}
         onNew={() => { toChat(); setViewing(null); start(cwd); }} onOpen={(id, provider) => { toChat(); setViewing(null); start(cwd, id, provider); }}
         onView={(...a) => { toChat(); view(...a); }} onStopShell={stopShell} onCloseChat={closeChat} onRename={rename} onPickDir={pickDir} onDir={(dir) => { toChat(); openFolder(dir); }}
-        tab={railTab} setTab={setRailTab} version={version}
+        tab={railTab} setTab={setRailTab} version={version} update={update} onUpdate={runUpdate} onRestart={restart}
         toolsOf={(id) => (viewing?.sessionId === id && viewT ? viewT.tools : chats[id]?.t.tools)}
       />
       <main className="chat">
