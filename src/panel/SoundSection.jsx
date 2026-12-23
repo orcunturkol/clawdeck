@@ -92,8 +92,7 @@ function SoundEvent({ ev, files, reload }) {
   );
 }
 
-// claude: false in an Antigravity chat, which has no hooks, plugins or terminal setting.
-export default function SoundSection({ claude = true }) {
+export default function SoundSection() {
   const settings = useSound();
   const [files, setFiles] = useState(null);
   const [bell, setBell] = useState('auto');
@@ -119,25 +118,23 @@ export default function SoundSection({ claude = true }) {
       </div>
       <Volume label="Volume" value={settings.volume} onChange={(volume) => setSound({ volume })} onDone={() => { if (!settings.muted) play('chime', settings.volume); }} />
       {rows(MAIN)}
-      {claude && <>
-        <div className="row-actions">
-          <button className="small" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Show fewer events' : `Show ${MORE.length} more events`}</button>
-          {!more && extra > 0 && <span className="muted">{extra} on</span>}
+      <div className="row-actions">
+        <button className="small" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Show fewer events' : `Show ${MORE.length} more events`}</button>
+        {!more && extra > 0 && <span className="muted">{extra} on</span>}
+      </div>
+      {more && rows(MORE)}
+      {files?.plugin && <>
+        <div className="switch-line">
+          <span>Turn off the game-sounds plugin here</span>
+          <Switch on={settings.quiet} label="Turn off the game-sounds plugin in Clawdeck chats" onChange={(quiet) => setSound({ quiet })} />
         </div>
-        {more && rows(MORE)}
-        {files?.plugin && <>
-          <div className="switch-line">
-            <span>Turn off the game-sounds plugin here</span>
-            <Switch on={settings.quiet} label="Turn off the game-sounds plugin in Clawdeck chats" onChange={(quiet) => setSound({ quiet })} />
-          </div>
-          <p className="muted">The plugin plays its own sounds, and this volume does not change them. Off means the whole plugin, with its <code>/game-sounds</code> command, but only in Clawdeck. Terminals keep it, and the Plugins section still shows it as on.</p>
-        </>}
-        <label className="field"><span>In terminals</span>
-          <select value={bell} onChange={(e) => saveBell(e.target.value)} title="How Claude Code calls you in a terminal. Saved in ~/.claude/settings.json.">
-            {BELL.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-        </label>
+        <p className="muted">The plugin plays its own sounds, and this volume does not change them. Off means the whole plugin, with its <code>/game-sounds</code> command, but only in Clawdeck. Terminals keep it, and the Plugins section still shows it as on.</p>
       </>}
+      <label className="field"><span>In terminals</span>
+        <select value={bell} onChange={(e) => saveBell(e.target.value)} title="How Claude Code calls you in a terminal. Saved in ~/.claude/settings.json.">
+          {BELL.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </label>
       {error && <p className="err" role="alert">{error}</p>}
     </Section>
   );

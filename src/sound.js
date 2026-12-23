@@ -57,8 +57,8 @@ export function soundFor(e) {
 
 function fromMessage(m) {
   if (m.type === 'result') {
-    // The user's Stop also ends a turn with is_error. 'cancelled' is the word of Antigravity.
-    if (/^aborted/.test(m.terminal_reason || '') || m.subtype === 'cancelled') return 'interrupt';
+    // The user's Stop also ends a turn with is_error.
+    if (/^aborted/.test(m.terminal_reason || '')) return 'interrupt';
     return m.is_error ? 'error' : 'done';
   }
   if (m.parent_tool_use_id) return null; // the tools of an agent

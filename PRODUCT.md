@@ -48,14 +48,13 @@ Inferred from README, not confirmed:
   skills, commands, agents, hooks, CLAUDE.md and memory editor.
 - Approvals: each edit with its diff, questions, plan approval.
 - Built-in browser pane. The user can take over from Claude.
-- Remote control, and Google Antigravity chats with a smaller set of functions (see README).
+- Remote control.
 - Updates itself on Windows and Linux.
 - Electron with a sandboxed React renderer. No network port is open.
 
 Cautions that the product must keep:
 
 - Show the Anthropic terms warning before the user turns on automatic account switching.
-- Show the Google terms warning before the first Antigravity chat.
 - MCP server configs can hold tokens. Show only the command or URL.
 - The memory editor opens only the CLAUDE.md files and memory files of the current folder.
 
