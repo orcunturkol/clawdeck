@@ -21,11 +21,7 @@ function readImage(file) {
   });
 }
 
-export default function Composer({ running, disabled, commands, mode, setMode, webSearch, setWebSearch, onSend, onStop, draft, setDraft, lockedText, suggestion, remote, setRemote, provider, modes, petChat, petChatId }) {
-  const agy = provider === 'antigravity';
-  // Antigravity has fewer permission modes than Claude Code.
-  const shownModes = modes ? MODES.filter((m) => modes.includes(m.value)) : MODES;
-  const cycle = modes ? CYCLE.filter((m) => modes.includes(m)) : CYCLE;
+export default function Composer({ running, disabled, commands, mode, setMode, webSearch, setWebSearch, onSend, onStop, draft, setDraft, lockedText, suggestion, remote, setRemote, petChat, petChatId }) {
   // token text -> attachment. Numbers stay stable per draft and reset on send.
   const [attachments, setAttachments] = useState({});
   const counts = useRef({ image: 0, file: 0 });
@@ -69,8 +65,8 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
     }
     if (e.key === 'Tab' && e.shiftKey) {
       e.preventDefault();
-      const i = cycle.indexOf(mode);
-      setMode(cycle[(i + 1) % cycle.length]);
+      const i = CYCLE.indexOf(mode);
+      setMode(CYCLE[(i + 1) % CYCLE.length]);
       return;
     }
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); }
@@ -129,9 +125,9 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
       )}
       <textarea
         ref={ref} data-testid="composer-input" rows={1}
-        aria-label={agy ? 'Message to Antigravity' : 'Message to Claude'} aria-autocomplete="list"
+        aria-label="Message to Claude" aria-autocomplete="list"
         aria-controls={matches.length ? 'slash-menu' : undefined} aria-activedescendant={matches.length ? `slash-${pick}` : undefined} value={draft} disabled={disabled}
-        placeholder={lockedText || (disabled ? `Starting ${agy ? 'Antigravity' : 'Claude Code'}` : suggestion || (agy ? 'Message Antigravity, or type / for commands' : 'Message Claude, or type / for skills and commands'))}
+        placeholder={lockedText || (disabled ? 'Starting Claude Code' : suggestion || 'Message Claude, or type / for skills and commands')}
         className={suggestion && !draft ? 'suggesting' : ''}
         onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} onPaste={onPaste}
       />
@@ -139,17 +135,17 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
         <label className="mode">
           <span className="sr-only">Permission mode</span>
           <select value={mode} onChange={(e) => setMode(e.target.value)} title="Shift+Tab cycles modes">
-            {shownModes.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            {MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
           </select>
         </label>
-        <button className={`web-toggle ${webSearch && !agy ? 'on' : ''}`} aria-pressed={webSearch && !agy} aria-label="Web search" onClick={() => setWebSearch(!webSearch)} disabled={agy}
-          title={agy ? 'Not available for Antigravity chats: Antigravity can always search the web.' : webSearch ? 'Claude can search the web and open pages' : 'Claude cannot use the web'}>
+        <button className={`web-toggle ${webSearch ? 'on' : ''}`} aria-pressed={webSearch} aria-label="Web search" onClick={() => setWebSearch(!webSearch)}
+          title={webSearch ? 'Claude can search the web and open pages' : 'Claude cannot use the web'}>
           <Icon name="globe" /><span className="label">Web search</span>
         </button>
         <button
           className={`web-toggle ${remote !== 'off' ? 'on' : ''} ${remote === 'connecting' ? 'connecting' : ''}`} aria-pressed={remote !== 'off'} aria-label="Remote control"
-          disabled={disabled || agy} onClick={() => setRemote(remote === 'off')}
-          title={agy ? 'Not available for Antigravity chats' : { off: 'Continue this chat in the Claude app or on claude.ai/code', connecting: 'Remote control is connecting', on: 'Remote control is on. Click to turn it off.' }[remote]}
+          disabled={disabled} onClick={() => setRemote(remote === 'off')}
+          title={{ off: 'Continue this chat in the Claude app or on claude.ai/code', connecting: 'Remote control is connecting', on: 'Remote control is on. Click to turn it off.' }[remote]}
         >
           <Icon name="phone" /><span className="label">Remote control</span>
         </button>

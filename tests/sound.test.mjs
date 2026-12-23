@@ -21,7 +21,6 @@ test('a turn that ends: finished, error, and the Stop of the user', () => {
   assert.equal(sdk({ type: 'result', is_error: true, terminal_reason: 'api_error' }), 'error');
   assert.equal(sdk({ type: 'result', is_error: true, terminal_reason: 'aborted_streaming' }), 'interrupt');
   assert.equal(sdk({ type: 'result', is_error: true, terminal_reason: 'aborted_tools' }), 'interrupt');
-  assert.equal(sdk({ type: 'result', is_error: true, subtype: 'cancelled' }), 'interrupt');
   assert.equal(sdk({ type: 'assistant', error: 'rate_limit', message: { content: [] } }), 'limit');
 });
 

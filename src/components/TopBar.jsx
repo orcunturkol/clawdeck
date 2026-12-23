@@ -24,7 +24,7 @@ export default function TopBar({ title, side, setSide, maximized, browserBusy, a
         )}
         {account && (
           <button className={`account-chip ${account.blocked ? 'blocked' : ''}`} onClick={onAccount}
-            title={account.agy ? 'This chat runs on Google Antigravity (agy), with the Google login of agy.' : 'The active Claude account. New prompts use it. Click to see all accounts.'}>
+            title="The active Claude account. New prompts use it. Click to see all accounts.">
             <Icon name="person" /><span className="narrow-hide">{account.email || account.name}</span>
             {account.blocked && <span className="chip-note">at its limit</span>}
           </button>
