@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { loadLoginPath, findClaude, HOME, IS_WIN } from './env.mjs';
 import { Session } from './session.mjs';
 import * as config from './config.mjs';
+import * as sounds from './sounds.mjs';
 import { dailyTokens, lastAnswer } from './usage.mjs';
 import { BrowserPane } from './browser.mjs';
 import { browserServer } from './browserTools.mjs';
@@ -26,6 +27,7 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 if (process.env.CLAWDECK_PROFILE) app.setPath('userData', process.env.CLAWDECK_PROFILE);
 const STATE_FILE = path.join(app.getPath('userData'), 'state.json');
 const PANEL_FILE = path.join(app.getPath('userData'), 'panel.json');
+const SOUND_DIR = path.join(app.getPath('userData'), 'sounds');
 
 app.setName('Clawdeck');
 if (IS_WIN) app.setAppUserModelId('com.orcunturkol.clawdeck'); // taskbar grouping and the Start menu shortcut
@@ -63,7 +65,7 @@ async function byLastAnswer(list, cwdOf, since) {
 }
 // agyTerms: the user read the warning about Google's terms. agyTitles: names given to Antigravity chats here.
 // agent: the agent of the last new chat ('claude' or 'antigravity'); New session uses it.
-let state = { cwd: HOME, recent: [], webSearch: true, chatSettings: {}, layout: {}, agyTerms: false, agyTitles: {}, agent: 'claude', look: null };
+let state = { cwd: HOME, recent: [], webSearch: true, chatSettings: {}, layout: {}, agyTerms: false, agyTitles: {}, agent: 'claude', look: null, sound: null };
 
 // A folder on the command line opens there: clawdeck ~/project
 function folderArg(argv, cwd = process.cwd()) {
@@ -167,6 +169,17 @@ function accountOptions(own, current = null) {
   return { own, account, env: accounts.env(account) };
 }
 
+// Claude Code settings that keep the game-sounds plugin quiet in the chats of this window, because Clawdeck plays the sounds.
+let soundFlags = null;
+async function quietPlugin(quiet) {
+  soundFlags = await sounds.pluginFlags(quiet);
+  if (!soundFlags) return;
+  for (const s of sessions.values()) {
+    if (s.provider) continue;
+    await s.q.applyFlagSettings(soundFlags).then(() => s.q.reloadPlugins()).catch(() => {});
+  }
+}
+
 // A chat moves to another account: its process starts again on the same history.
 function restartSession(s, { continued = false, quiet = false } = {}) {
   if (s.provider) return s; // an Antigravity chat has no account or flags to start again with
@@ -174,7 +187,7 @@ function restartSession(s, { continued = false, quiet = false } = {}) {
   const next = new Session({
     cwd: s.cwd, resume: s.fresh ? undefined : s.id, id: s.id, model: s.settings.model, effort: s.settings.effort, ultracode: s.settings.ultracode, permissionMode: s.settings.mode,
     webSearch: state.webSearch, claudePath, emit: sessionEmit, mcpServers: { clawdeck: browserServer(pane) },
-    ...accountOptions(s.settings.account, s.account),
+    flags: soundFlags, ...accountOptions(s.settings.account, s.account),
   });
   next.lastUsed = s.lastUsed;
   sessions.set(next.id, next);
@@ -225,6 +238,7 @@ async function startSession({ cwd, resume, provider }) {
   // An old chat keeps its agent; a new one uses the one asked for, or the last one picked.
   const agy = (provider || (resume ? state.chatSettings[resume]?.provider : state.agent)) === AGY;
   if (!agy) needClaude();
+  soundFlags = await sounds.pluginFlags(state.sound?.quiet !== false);
   const d = await config.readDefaults(); // read first, so no other start runs between the checks below
   const live = resume && sessions.get(resume);
   const dir = live ? live.cwd : cwd;
@@ -244,19 +258,22 @@ async function startSession({ cwd, resume, provider }) {
     if (!resume) state.agent = AGY;
     rememberSettings(s.id, s.settings); // saves the state too
     trim();
+    emit({ type: 'hook', sessionId: s.id, event: 'SessionStart' });
     return { sessionId: s.id, cwd: dir, live: false, settings: s.settings, account: AGY, provider: AGY };
   }
   // A chat opened again keeps its own values; a new one starts with the saved defaults and the folder's account.
   const { model, effort, ultracode, mode, account } = (resume && state.chatSettings[resume]) || { model: d.model, effort: d.effortLevel, mode: d.defaultMode };
   const s = new Session({
     cwd, resume, model, effort, ultracode, permissionMode: mode || 'default', webSearch: state.webSearch, claudePath, emit: sessionEmit,
-    mcpServers: { clawdeck: browserServer(pane) }, ...accountOptions(account || accounts.forFolder(dir)),
+    flags: soundFlags, mcpServers: { clawdeck: browserServer(pane) }, ...accountOptions(account || accounts.forFolder(dir)),
   });
   s.lastUsed = Date.now();
   sessions.set(s.id, s);
   activeId = s.id;
   if (!resume && state.agent !== 'claude') { state.agent = 'claude'; saveState(); }
   trim();
+  // Claude Code runs its own SessionStart hooks before it knows the callbacks of this app.
+  emit({ type: 'hook', sessionId: s.id, event: 'SessionStart' });
   return { sessionId: s.id, cwd: dir, live: false, settings: s.settings, account: s.account };
 }
 
@@ -387,6 +404,20 @@ const handlers = {
     state.look = { hue, tint, motion: motion !== false, bg: { dark: hex(bg?.dark), light: hex(bg?.light) } };
     saveState();
   },
+  // The Sounds section: what plays for each event, and the files to pick from.
+  'app:setSound': async (v) => {
+    const before = state.sound?.quiet !== false;
+    state.sound = sounds.cleanSound(v);
+    saveState();
+    if (state.sound.quiet !== before) await quietPlugin(state.sound.quiet);
+  },
+  'app:sounds': async () => sounds.listSounds(SOUND_DIR, await sounds.soundPlugin()),
+  'app:soundFile': async ({ id }) => sounds.readSound(id, SOUND_DIR, await sounds.soundPlugin()),
+  'app:addSound': async () => {
+    const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: sounds.PICK_FILTER });
+    return r.canceled ? null : sounds.addSound(r.filePaths[0], SOUND_DIR);
+  },
+  'app:removeSound': ({ id }) => sounds.removeSound(id, SOUND_DIR),
   // The renderer measures in CSS pixels; a native view takes window pixels. They differ when the window is zoomed.
   'browser:bounds': (b) => {
     const z = win.webContents.getZoomFactor();
@@ -502,6 +533,8 @@ const handlers = {
   'memory:read': ({ cwd, file }) => config.readMemory(cwd, file),
   'memory:write': ({ cwd, file, content }) => config.writeMemory(cwd, file, content),
   'settings:saveDefaults': (d) => config.saveDefaults(d),
+  'settings:bellGet': () => config.readBell(),
+  'settings:bellSet': ({ value }) => config.saveBell(value),
   'settings:panelGet': () => config.readPanelState(PANEL_FILE),
   'settings:panelSet': (patch) => config.savePanelState(PANEL_FILE, patch),
   'claudecode:info': () => claudeCode.info(),

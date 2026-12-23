@@ -536,6 +536,17 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; heigh
 .hue { --track: linear-gradient(90deg in oklch longer hue, oklch(0.6 0.11 0), oklch(0.6 0.11 359)); }
 .tint { --track: linear-gradient(90deg, oklch(0.6 0 var(--hue)), oklch(0.6 0.13 var(--hue))); }
 
+/* Sounds */
+.field.volume { grid-template-columns: 92px minmax(0, 1fr) 40px; }
+.volume input { --track: linear-gradient(90deg, var(--amber) var(--at), var(--seg-off) var(--at)); }
+.field .volume-val { color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+.sound .item-row .item-name { flex-shrink: 1; max-width: none; }
+.sound .item-row .item-meta { flex-shrink: 100; }
+.sound.off .item-name { color: var(--ink-3); font-weight: 400; }
+.sound .item-detail .field { width: 100%; grid-template-columns: 60px minmax(0, 1fr); }
+.sound .item-detail .field.volume { grid-template-columns: 60px minmax(0, 1fr) 40px; }
+.sound .item-detail .muted { margin: 0; font-size: 12px; }
+
 /* Memory editor fills the panel */
 .editor { position: fixed; top: 40px; right: 0; bottom: 0; width: min(var(--side-w, 372px), 100vw); background: var(--panel); border-left: 1px solid var(--line-soft); display: flex; flex-direction: column; z-index: 5; }
 .editor-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 16px; border-bottom: 1px solid var(--line-soft); }

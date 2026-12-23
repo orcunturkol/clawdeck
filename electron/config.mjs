@@ -112,6 +112,21 @@ export async function saveDefaults({ model, effortLevel, defaultMode }) {
   await writeFile(USER_SETTINGS, JSON.stringify(s, null, 2) + '\n', 'utf8');
 }
 
+// How Claude Code calls the user in a terminal: its only sound setting. A Clawdeck chat does not use it.
+const BELLS = ['auto', 'terminal_bell', 'iterm2', 'iterm2_with_bell', 'kitty', 'ghostty', 'notifications_disabled'];
+export async function readBell() {
+  const v = (await readJson(USER_SETTINGS))?.preferredNotifChannel;
+  return BELLS.includes(v) ? v : 'auto';
+}
+export async function saveBell(value) {
+  if (!BELLS.includes(value)) throw new Error('Not a notification setting');
+  let s = {};
+  // A file that does not parse stays as it is: a write would lose the user's settings.
+  try { s = JSON.parse(await readFile(USER_SETTINGS, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw new Error('~/.claude/settings.json is not valid JSON. Correct it first.'); }
+  if (value === 'auto') delete s.preferredNotifChannel; else s.preferredNotifChannel = value;
+  await writeFile(USER_SETTINGS, JSON.stringify(s, null, 2) + '\n', 'utf8');
+}
+
 // Open or closed state of the right-panel sections, kept in one small file in the app profile.
 export async function readPanelState(file) {
   const s = await readJson(file);

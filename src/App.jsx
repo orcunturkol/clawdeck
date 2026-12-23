@@ -8,6 +8,7 @@ import Transcript from './components/Transcript.jsx';
 import Deck from './components/Deck.jsx';
 import Composer, { MODES } from './components/Composer.jsx';
 import { announcement } from './announce.js';
+import { hear, loadSound } from './player.js';
 import Panel from './panel/Panel.jsx';
 import BrowserPane from './components/BrowserPane.jsx';
 import LoginBar, { AgyLoginBar } from './components/LoginBar.jsx';
@@ -188,6 +189,7 @@ export default function App() {
       setRecent(st.recent || []);
       setWebSearchState(st.webSearch !== false);
       setLayout(st.layout || {});
+      loadSound(st.sound);
       setVersion(st.version || '');
       call('accounts:list').then(setAccounts).catch(() => {});
       call('app:updateState').then(setUpdate).catch(() => {});
@@ -198,6 +200,7 @@ export default function App() {
 
   // Every event belongs to one chat; chats in the background keep updating.
   useEffect(() => onEvent((e) => {
+    hear(e);
     if (e.type === 'window') { setMaximized(e.maximized); return; }
     if (e.type === 'browser-open') { setSide('browser'); return; }
     if (e.type === 'browser-state') { setBrowser(e.state); return; }
