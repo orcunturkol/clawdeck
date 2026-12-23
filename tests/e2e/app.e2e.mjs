@@ -162,3 +162,32 @@ test('sounds: mute, volume and the choice for an event survive a restart', async
     await app.close();
   }
 });
+
+test('version line: checks for an update, offers it, and restarts', async () => {
+  const { app, page } = await launch();
+  try {
+    const button = page.getByTestId('app-update');
+    assert.equal(await button.innerText(), 'Check for updates');
+    await button.click();
+    // The answer depends on the network and on the newest release; it must always come.
+    await page.waitForFunction(() => document.querySelector('[data-testid="app-checked"]').textContent || /Update to|is out/.test(document.querySelector('[data-testid="app-update"]').textContent), null, { timeout: 30000 });
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('deck:event', { type: 'update', update: { version: '99.0.0', step: 'available', how: 'git' } }));
+    await button.getByText('Update to 99.0.0').waitFor();
+    // Record the restart; a real one would leave a second app behind.
+    await app.evaluate(({ app: a }) => {
+      globalThis.quit = a.quit;
+      globalThis.calls = [];
+      a.relaunch = () => globalThis.calls.push('relaunch');
+      a.quit = () => globalThis.calls.push('quit');
+    });
+    await page.evaluate(() => { window.confirm = () => false; });
+    await page.getByTestId('app-restart').click();
+    await page.evaluate(() => { window.confirm = () => true; });
+    await page.getByTestId('app-restart').click();
+    await page.waitForTimeout(500);
+    assert.deepEqual(await app.evaluate(() => globalThis.calls), ['relaunch', 'quit']); // once: the first click was cancelled
+    await app.evaluate(({ app: a }) => { a.quit = globalThis.quit; });
+  } finally {
+    await app.close();
+  }
+});

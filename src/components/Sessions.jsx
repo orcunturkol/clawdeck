@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
+import { call } from '../api.js';
 import { ago, baseName, folderPath, since, tidyPaths } from '../format.js';
 import { descriptionFor } from '../titles.js';
 import Icon from './Icon.jsx';
+import { updateLabel } from './TopBar.jsx';
 
 const STATUS = {
   busy: ['Working', 'busy'],
@@ -131,7 +133,33 @@ function Running({ running, activeId, onView, onStop, onClose, onRename, toolsOf
   );
 }
 
-export default function Sessions({ cwd, recent, sessions, activeId, running, onNew, onOpen, onView, onStopShell, onCloseChat, onRename, onPickDir, onDir, tab, setTab, version, toolsOf }) {
+const CHECKED = {
+  newest: 'You have the newest version.',
+  offline: 'GitHub did not answer. Try again later.',
+  none: 'This copy of Clawdeck cannot update itself.',
+};
+
+// The version, a check for a new one, and a restart. With a new version, the check button installs it.
+function Version({ version, update, onUpdate, onRestart }) {
+  const [checked, setChecked] = useState(''); // '', 'busy' or an answer of the check
+  const [label, ready] = update ? updateLabel(update) : [checked === 'busy' ? 'Checking' : 'Check for updates', checked !== 'busy'];
+  const check = () => {
+    setChecked('busy');
+    call('app:checkUpdate').then(setChecked, () => setChecked('offline'));
+  };
+  return (
+    <div className="rail-foot">
+      <span>Clawdeck {version}</span>
+      <div className="rail-foot-actions">
+        <button className="small" data-testid="app-update" onClick={update ? onUpdate : check} disabled={!ready}>{label}</button>
+        <button className="small" data-testid="app-restart" onClick={onRestart} disabled={update?.step === 'installing'} title="Close Clawdeck and open it again">Restart</button>
+      </div>
+      <span role="status" data-testid="app-checked">{!update && CHECKED[checked]}</span>
+    </div>
+  );
+}
+
+export default function Sessions({ cwd, recent, sessions, activeId, running, onNew, onOpen, onView, onStopShell, onCloseChat, onRename, onPickDir, onDir, tab, setTab, version, update, onUpdate, onRestart, toolsOf }) {
   const live = new Map((running || []).map((r) => [r.sessionId, r]));
   const [editing, setEditing] = useState(null);
   const rows = useSteady(sessions || [], editing);
@@ -184,7 +212,7 @@ export default function Sessions({ cwd, recent, sessions, activeId, running, onN
           })}
         </nav>
       </>}
-      {version && <div className="rail-foot">Clawdeck {version}</div>}
+      {version && <Version version={version} update={update} onUpdate={onUpdate} onRestart={onRestart} />}
     </aside>
   );
 }

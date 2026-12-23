@@ -321,6 +321,8 @@ const handlers = {
   'app:state': () => ({ ...state, home: HOME, claudePath, version: app.getVersion(), agyPath: agyPath || findAgy() }),
   'app:updateState': () => updater.view(),
   'app:update': () => updater.install(),
+  'app:checkUpdate': () => updater.check(),
+  'app:restart': () => updater.restart(),
   'dir:pick': async () => {
     const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'], defaultPath: state.cwd });
     return r.canceled ? null : r.filePaths[0];
