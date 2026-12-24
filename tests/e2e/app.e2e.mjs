@@ -370,7 +370,15 @@ test('chats as tabs: open, sort, group, fold, close, and the groups come back af
     await page.locator('[data-group]').click();
     await shows(page, '[Shop 2] alpha');
     await page.evaluate(() => { window.confirm = () => true; }); // the fake answer never ends, so the chat still works
-    await page.keyboard.press('Control+w');
+    // Ctrl+W in the browser pane closes the tab too, not the window.
+    await page.getByRole('button', { name: 'Browser', exact: true }).click();
+    await page.evaluate(() => window.deck.invoke('browser:navigate', { url: 'http://127.0.0.1:9/' })).catch(() => {}); // an error page is enough
+    await page.waitForTimeout(500);
+    await app.evaluate(({ webContents, BrowserWindow }) => {
+      const main = BrowserWindow.getAllWindows()[0].webContents, web = webContents.getAllWebContents().find((x) => x !== main);
+      web.focus();
+      web.sendInputEvent({ type: 'rawKeyDown', keyCode: 'W', modifiers: ['control'] });
+    });
     await page.waitForFunction(() => !document.querySelector('.tab-list').textContent.includes('alpha'));
     await page.waitForTimeout(400);
   } finally {

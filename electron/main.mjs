@@ -246,7 +246,7 @@ function createWindow() {
       contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true,
     },
   });
-  pane = new BrowserPane(win, emit);
+  pane = new BrowserPane(win, emit, () => state.layout?.nav === 'tabs');
   // The app window needs no device or browser permission.
   const ses = win.webContents.session;
   ses.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
