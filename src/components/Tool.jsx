@@ -14,7 +14,7 @@ const STATE = { running: 'Running', done: 'Done', error: 'Failed' };
 // It pops when the state changes, but not when a chat with old tools opens.
 function Led({ status }) {
   const first = useRef(status);
-  return <span className={`led ${status === first.current ? '' : 'pop'}`} role="img" aria-label={STATE[status] || status} />;
+  return <span className={`led ${status === first.current ? '' : 'pop'}`} role="img" title={STATE[status] || status} aria-label={STATE[status] || status} />;
 }
 
 export function toolIcon(name) {

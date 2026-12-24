@@ -10,6 +10,7 @@ import { announcement } from './announce.js';
 import { hear, loadSound } from './player.js';
 import Panel from './panel/Panel.jsx';
 import BrowserPane from './components/BrowserPane.jsx';
+import Greeter from './components/Greeter.jsx';
 import LoginBar from './components/LoginBar.jsx';
 import Resizer from './components/Resizer.jsx';
 
@@ -68,6 +69,8 @@ export default function App() {
   const [error, setError] = useState('');
   const [webSearch, setWebSearchState] = useState(true);
   const [running, setRunning] = useState([]);
+  const [closing, setClosing] = useState([]); // chats and shells that the user closed; the list needs a moment to know it
+  const [byes, setByes] = useState(0); // the robot waves for each
   const [update, setUpdate] = useState(null);
   const [version, setVersion] = useState('');
   const [railTab, setRailTab] = useState('folder');
@@ -272,12 +275,22 @@ export default function App() {
     setViewing({ sessionId: r.sessionId, cwd: r.cwd, title: r.title || r.name, where: where(r) });
   };
 
-  const closeChat = async (r) => {
-    if (r.status !== 'idle' && !window.confirm(`This chat is still working. Stop it and close it?\n\n${r.title || r.name}`)) return;
-    try {
-      await call('session:close', { sessionId: r.sessionId });
-    } catch (e) { setError(e.message); }
-    setTimeout(() => call('running:list').then(setRunning).catch(() => {}), 600);
+  // The row leaves at once. If the program still runs after a moment, the row comes back.
+  const leave = (id) => {
+    setClosing((c) => [...c, id]);
+    setByes((n) => n + 1);
+    setTimeout(() => stay(id), 3000);
+  };
+  const stay = (id) => setClosing((c) => c.filter((x) => x !== id));
+  const alive = running.filter((r) => !closing.includes(r.sessionId) || r.sessionId === sessionId)
+    .map((r) => ({ ...r, shells: r.shells.filter((sh) => !closing.includes(sh.pid)) }));
+
+  const closeChat = (r) => {
+    if (r.status !== 'idle' && !window.confirm(`This chat is still working. Stop it and close it?\n\n${r.title || r.name}`)) return false;
+    leave(r.sessionId);
+    call('session:close', { sessionId: r.sessionId }).catch((e) => { stay(r.sessionId); setError(e.message); })
+      .then(() => setTimeout(() => call('running:list').then(setRunning).catch(() => {}), 600));
+    return true;
   };
 
   const rename = async (id, dir, title) => {
@@ -290,9 +303,10 @@ export default function App() {
 
   const stopShell = async (sh) => {
     if (!window.confirm(`Stop this shell and the programs it started?\n\n${sh.command.split('\n')[0]}`)) return;
+    leave(sh.pid);
     try {
       await call('running:stop', { pid: sh.pid, start: sh.start });
-    } catch (e) { setError(e.message); }
+    } catch (e) { stay(sh.pid); setError(e.message); }
     setTimeout(() => call('running:list').then(setRunning).catch(() => {}), 600);
   };
 
@@ -396,6 +410,7 @@ export default function App() {
 
   const empty = (
     <div className="empty">
+      <Greeter />
       <h2>{baseName(cwd)}</h2>
       <p className="muted">{folderPath(cwd)}</p>
       <p>{init ? 'Claude Code is ready in this folder, with your login, settings, plugins and MCP servers.' : 'Starting Claude Code in this folder.'}</p>
@@ -410,7 +425,7 @@ export default function App() {
         account={chatAccount} onAccount={() => setSide('panel')} update={update} onUpdate={runUpdate} cwd={cwd}
       />
       <Sessions
-        cwd={cwd} recent={recent} sessions={sessions} activeId={viewing ? viewing.sessionId : sessionId} running={running}
+        cwd={cwd} recent={recent} sessions={sessions} activeId={viewing ? viewing.sessionId : sessionId} running={alive}
         onNew={() => { toChat(); setViewing(null); start(cwd); }} onOpen={(id) => { toChat(); setViewing(null); start(cwd, id); }}
         onView={(...a) => { toChat(); view(...a); }} onStopShell={stopShell} onCloseChat={closeChat} onRename={rename} onPickDir={pickDir} onDir={(dir) => { toChat(); openFolder(dir); }}
         tab={railTab} setTab={setRailTab} version={version} update={update} onUpdate={runUpdate} onRestart={restart}
@@ -428,7 +443,7 @@ export default function App() {
         )}
         {shown?.loading
           ? <div className="transcript"><p className="muted pad">Loading session</p></div>
-          : <Transcript t={shown} answer={answer} empty={empty} />}
+          : <Transcript t={shown} chatId={viewing ? viewing.sessionId : sessionId} answer={answer} empty={empty} />}
         {!viewing && cur.loginNeeded && (
           <LoginBar
             onDismiss={() => patch(current.current, () => ({ loginNeeded: false }))}
@@ -448,7 +463,7 @@ export default function App() {
           remote={cur.remote} setRemote={setRemote}
           suggestion={viewing || t.running ? '' : cur.suggestion}
           lockedText={viewing ? 'Go back to your session to write a message' : ''}
-          petChat={shown || t} petChatId={viewing ? viewing.sessionId : sessionId}
+          petChat={shown || t} petChatId={viewing ? viewing.sessionId : sessionId} byes={byes}
           onSend={send} onStop={() => call('session:interrupt', { sessionId: current.current })}
         />
       </main>

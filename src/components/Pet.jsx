@@ -10,7 +10,7 @@ const SLEEP_MS = 60_000; // without a key or a move of the pointer
 const DIZZY = 4, DIZZY_MS = 2500; // so many pokes in this time
 
 // A small robot that follows the open chat, your prompts and the pointer. It is decoration: the status line says the same in words.
-export default function Pet({ t, chatId, draft, sent, dragging, fed }) {
+export default function Pet({ t, chatId, draft, sent, dragging, fed, byes }) {
   useLook(); // the animations switch
   const motion = motionOn();
   const el = useRef(null);
@@ -23,19 +23,20 @@ export default function Pet({ t, chatId, draft, sent, dragging, fed }) {
 
   // Refs hold the last values, so a reaction plays only for a change in the chat that is open.
   const jump = useRef(null); // the reaction to the last prompt
-  const last = useRef({ chatId, mode, draft, sent, fed });
+  const last = useRef({ chatId, mode, draft, sent, fed, byes });
   useEffect(() => {
     const was = last.current;
-    last.current = { chatId, mode, draft, sent, fed };
+    last.current = { chatId, mode, draft, sent, fed, byes };
     if (was.chatId !== chatId) { setReaction(null); setTyping(false); return; }
     if (was.sent !== sent) { jump.current = pickOther(SENT, jump.current); setReaction(jump.current); setTyping(false); return; }
+    if (was.byes !== byes) setReaction((r) => r || 'hi'); // it waves to a chat that closes
     if (was.fed !== fed) setReaction('eat');
     if (was.draft !== draft) setTyping(Boolean(draft));
     if (was.mode === mode) return;
     const end = mode === 'idle' ? outcome(t) : 'idle';
     if (end !== 'idle') setReaction(end);
     else if (was.mode === 'idle') setReaction((r) => (SENT.includes(r) ? r : null)); // a new turn ends the cheer
-  }, [chatId, mode, draft, sent, fed]);
+  }, [chatId, mode, draft, sent, fed, byes]);
   useEffect(() => {
     if (!reaction) return undefined;
     const id = setTimeout(() => setReaction(null), POSES[reaction].for);

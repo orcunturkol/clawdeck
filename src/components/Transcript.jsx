@@ -60,7 +60,7 @@ function Item({ item, tools }) {
   }
 }
 
-export default function Transcript({ t, answer, empty }) {
+export default function Transcript({ t, chatId, answer, empty }) {
   const ref = useRef(null);
   const stick = useRef(true);
   const onScroll = () => {
@@ -70,6 +70,13 @@ export default function Transcript({ t, answer, empty }) {
   useEffect(() => {
     if (stick.current && ref.current) ref.current.scrollTop = ref.current.scrollHeight;
   });
+  // A smaller window must not hide the newest lines, for example the buttons of an approval.
+  useEffect(() => {
+    const el = ref.current;
+    const seen = new ResizeObserver(() => { if (stick.current) el.scrollTop = el.scrollHeight; });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
   const live = t.live ? Object.entries(t.live.blocks).sort(([a], [b]) => a - b) : [];
   return (
     <div className="transcript" ref={ref} onScroll={onScroll}>
@@ -77,7 +84,7 @@ export default function Transcript({ t, answer, empty }) {
         {t.items.length === 0 && !t.running && empty}
         {t.items.map((item) => <Item key={item.id} item={item} tools={t.tools} />)}
         {live.map(([k, b]) => (b.type === 'thinking' ? <Thinking key={`l${k}`} text={b.text} live /> : <Markdown key={`l${k}`} text={b.text} />))}
-        <Prompts permissions={t.permissions} answer={answer} />
+        <Prompts key={chatId} permissions={t.permissions} answer={answer} />
         {t.running && !t.permissions.length && <p className="working"><span className="led" /><span key={activity(t).label} className="working-label">{activity(t).label}</span><span className="dots" aria-hidden>...</span></p>}
       </div>
     </div>

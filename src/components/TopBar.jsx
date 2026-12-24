@@ -14,7 +14,7 @@ export default function TopBar({ title, side, setSide, maximized, browserBusy, a
   return (
     <header className="topbar">
       <div className="brand"><img src="./icon-16.png" srcSet="./icon-16.png 1x, ./icon-32.png 2x" alt="" className="brand-icon" /><span className="narrow-hide">Clawdeck</span></div>
-      <h1 className="topbar-title">{title}</h1>
+      <h1 className="topbar-title"><span key={title}>{title}</span></h1>
       <div className="topbar-actions">
         {update && (
           <button className="account-chip update-chip" onClick={onUpdate} disabled={!ready}

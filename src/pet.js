@@ -37,8 +37,8 @@ export const POSES = {
   // Reactions.
   sent: once(['crouch', 90], ['jump', 200], ['crouch', 90], ['still', 300]),
   sentFlip: once(...FLIP, ['still', 200]),
-  sentSpin: once(['jump', 140], ...SPIN, ...SPIN, ['still', 200]),
-  done: once(['jump', 160], ['party1', 200], ['party2', 220], ['party3', 220], ['party2', 220], ['party3', 220], ['happy', 800]),
+  sentSpin: once(['crouch', 90], ['jump', 140], ...SPIN, ...SPIN, ['still', 200]),
+  done: once(['crouch', 110], ['jump', 160], ['party1', 200], ['party2', 220], ['party3', 220], ['party2', 220], ['party3', 220], ['happy', 800]),
   error: once(['sad', 4000]),
   hi: once(['hi1', 200], ['hi2', 200], ['hi1', 200], ['hi2', 200]),
   dance: once(['dance1', 220], ['dance2', 220], ['dance1', 220], ['dance2', 220], ['happy', 300]),

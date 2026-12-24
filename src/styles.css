@@ -115,7 +115,7 @@ button.primary:disabled { background: none; border-color: var(--line-soft); colo
 button.ghost, button.link { background: none; border-color: transparent; color: var(--ink-2); }
 button.ghost:hover { color: var(--ink); border-color: transparent; background: var(--raised); }
 button.link { padding: 2px 0; text-decoration: underline; text-decoration-color: var(--amber); }
-button.small { padding: 3px 10px; font-size: 12.5px; }
+button.small { padding: 3px 10px; min-height: 24px; font-size: 12.5px; }
 button.stop { border-color: var(--red); color: var(--red-text); background: none; font-weight: 600; }
 
 select, input.search, input.other {
@@ -244,8 +244,8 @@ section.running { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 8px 12p
 .session-row { display: flex; align-items: center; gap: 2px; }
 .session-row .session { flex: 1; min-width: 0; }
 /* Rename shows on the row under the pointer, or when the keyboard is in the row. It stays in the tab order. */
-.row-rename { opacity: 0; }
-.session-row:hover .row-rename, .run-row:hover .row-rename, .session-row:focus-within .row-rename, .run-row:focus-within .row-rename { opacity: 1; }
+.row-rename { opacity: 0; width: 0; overflow: hidden; } /* a title gets its room until then */
+.session-row:hover .row-rename, .run-row:hover .row-rename, .session-row:focus-within .row-rename, .run-row:focus-within .row-rename { opacity: 1; width: 26px; }
 .title-edit { min-width: 0; width: 100%; font: inherit; padding: 1px 4px; margin-bottom: 2px; }
 
 /* Chat */
@@ -357,7 +357,9 @@ pre.diff .add { background: var(--add); }
 .prompt-title { font-weight: 600; margin: 0 0 6px; }
 .prompt-reason { color: var(--ink-2); margin: 0 0 8px; }
 .prompt-body { margin: 8px 0 12px; }
-.prompt-actions { display: flex; gap: 8px; margin-top: 12px; }
+.prompt .diff { white-space: pre-wrap; overflow-wrap: anywhere; } /* the whole change must be in sight before Allow */
+.prompt-actions button { white-space: nowrap; }
+.prompt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .plan { max-height: 420px; overflow: auto; border: 1px solid var(--line-soft); border-radius: 4px; padding: 12px 14px; background: var(--bg); }
 .question { border: 0; padding: 0; margin: 10px 0 14px; }
 .question legend { font-weight: 500; margin-bottom: 6px; padding: 0; }
@@ -529,6 +531,7 @@ button.item-main:hover { background: var(--raised); }
   background: var(--seg-off); border: 1px solid var(--field);
 }
 .switch-knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 12px; border-radius: 2px; background: var(--ink-3); transform-origin: left; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), scale 0.1s; }
+.switch::after { content: ''; position: absolute; inset: -4px; } /* 24px to click */
 .switch.on { background: var(--amber); border-color: var(--amber); }
 .switch.on .switch-knob { transform: translateX(14px); transform-origin: right; background: var(--on-amber); }
 .switch:active:not(:disabled) .switch-knob { scale: 1.25 1; }
@@ -662,6 +665,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; heigh
   .error-bar pre { max-height: 60px; }
 }
 
+/* The robot of an empty chat (Greeter.jsx) */
+.greeter { width: calc(80 * var(--pet-px)); height: calc(80 * var(--pet-px)); margin: 0 0 8px calc(-16 * var(--pet-px)); background: 0 0 / auto 100% no-repeat; background-position-x: calc(-80 * var(--pet-px) * var(--frame, 0)); image-rendering: pixelated; }
+
 /* ---- Motion. Short, and only for a thing that just changed. Animations off: see [data-motion]. ---- */
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 @keyframes nudge { 50% { transform: translateY(-2px); } }
@@ -674,7 +680,7 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; heigh
 .section-body, .slash-menu { animation: rise 0.18s cubic-bezier(0.16, 1, 0.3, 1); }
 .tool.running > .tool-row > .pix, .thinking.live .pix { color: var(--amber-text); animation: nudge 0.8s steps(2, jump-none) infinite; }
 .dots { display: inline-block; margin-left: -8px; animation: dots 1.2s steps(4, jump-none) infinite; }
-.seg.lit, .seg.hot { animation: light-up 0.01s calc(var(--i) * 22ms) both; }
+.seg.lit, .seg.hot { animation: light-up 0.01s calc(var(--i) * 8ms) both; }
 @keyframes fly-up { from { opacity: 0; transform: translateY(26px); } }
 @keyframes call { 50% { box-shadow: 0 0 0 4px color-mix(in oklch, var(--amber) 40%, transparent); } }
 @keyframes pop { 40% { scale: 1.6; } }
@@ -694,18 +700,37 @@ svg.pop, .option input:checked { animation: pop 0.26s cubic-bezier(0.16, 1, 0.3,
 .option { transition: border-color 0.15s; }
 .pet-button { transition: background-color 0.15s, border-color 0.15s; }
 /* A list comes in from the top. Only its first rows move, so a long list costs nothing. */
-:is(.session-row, .run):nth-child(-n+12) { animation: rise 0.2s calc(sibling-index() * 16ms) backwards cubic-bezier(0.16, 1, 0.3, 1); }
+:is(.session-row, .run):nth-child(-n+12) { animation: rise 0.16s calc(sibling-index() * 8ms) backwards cubic-bezier(0.16, 1, 0.3, 1); }
 /* The icon of a button answers the pointer; the button itself stays in its place. */
 :where(button:not(.tool-row):hover:not(:disabled) > .pix, .folder-name:hover .pix) { animation: hop 0.3s ease-out; }
 .new-session:hover > .pix { animation: quarter 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
 .update-chip:hover:enabled > .pix { animation: drop 0.4s ease-in-out 2; }
 .web-toggle:hover:enabled:not(.connecting) > .pix { animation: turn 0.36s ease-in-out; }
 .web-toggle[aria-label='Remote control']:hover:enabled:not(.connecting) > .pix { animation: ring 0.4s; }
-.meter:hover :is(.seg.lit, .seg.hot) { animation: light-up 0.01s calc(var(--i) * 22ms) both, lift 0.3s calc(var(--i) * 16ms) ease-out; }
+.meter:hover :is(.seg.lit, .seg.hot) { animation: light-up 0.01s calc(var(--i) * 8ms) both, lift 0.3s calc(var(--i) * 8ms) ease-in-out; }
 input[type='range']::-webkit-slider-thumb { transition: scale 0.12s; }
 [data-motion='off'] input[type='range']::-webkit-slider-thumb { transition: none; }
 input[type='range']:hover::-webkit-slider-thumb { scale: 1.12; }
 input[type='range']:active::-webkit-slider-thumb { scale: 1.25 1.08; }
+/* A closed row takes a small step back, runs out to the left, and the rows below close the gap. LEAVE_MS in leavingList.js. */
+@keyframes leave {
+  0% { height: auto; animation-timing-function: ease-out; }
+  24% { transform: translateX(12px); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  64% { animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); transform: translateX(-104%); height: auto; opacity: 1; }
+  100% { transform: translateX(-104%); height: 0; margin-block: 0; padding-block: 0; opacity: 0; }
+}
+@keyframes answered { 0% { height: auto; } 40% { transform: scale(0.98); opacity: 0; height: auto; } 100% { opacity: 0; height: 0; } }
+@keyframes unfold { from { height: 0; opacity: 0; padding-block: 0; } }
+@keyframes land { from { opacity: 0; transform: translateY(-10px); } }
+.leaving { interpolate-size: allow-keywords; overflow: clip; pointer-events: none; }
+.run.leaving, .shell.leaving { animation: leave 0.46s forwards; }
+.answered { animation: answered 0.24s ease-in forwards; }
+.answered .prompt { animation: none; }
+.tool-detail, .item-detail { interpolate-size: allow-keywords; overflow: clip; animation: unfold 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+.error-bar { animation: rise 0.2s cubic-bezier(0.16, 1, 0.3, 1), shake 0.34s 0.12s; }
+.viewing-bar { animation: land 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+.topbar-title > span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; animation: land 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+.tab-count { display: inline-block; animation: pop-small 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
 button:active:not(:disabled) { translate: 0 1px; }
 ::view-transition-old(root) { animation: none; }
 ::view-transition-new(root) { animation: open-from 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
