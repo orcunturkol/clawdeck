@@ -360,6 +360,12 @@ test('chats as tabs: open, sort, group, fold, close, and the groups come back af
     const to = await page.evaluate(() => `to:${document.querySelector('[data-group]').dataset.group}`);
     await pick(app, page, 'beta', to);
     await shows(page, '[Shop] gamma beta alpha');
+    // A right-click on the name opens the editor, and it stays open after the release of the button.
+    await page.locator('[data-group]').click({ button: 'right', delay: 100 });
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('.group-editor').count(), 1);
+    await page.keyboard.press('Escape');
+    await page.locator('.group-editor').waitFor({ state: 'detached' });
     // The menu next to the plus opens the editor of the group too.
     await app.evaluate((_, w) => { globalThis.pick = w; }, to.replace('to:', 'edit:'));
     await page.getByRole('button', { name: 'More for tabs' }).click();
@@ -393,6 +399,7 @@ test('chats as tabs: open, sort, group, fold, close, and the groups come back af
     assert.ok(await tab(page, 'gamma').evaluate((e) => e.classList.contains('asleep')));
     await tab(page, 'gamma').click();
     await page.waitForFunction(() => document.querySelector('.tab.on .tab-title')?.textContent === 'gamma');
+    await page.waitForFunction(() => !document.querySelector('.tab.on').classList.contains('asleep')); // open again, so its light is on
     // Back to the list.
     await setOpen(page, 'appearance', true);
     await page.getByRole('button', { name: 'List', exact: true }).click();

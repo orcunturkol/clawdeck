@@ -181,7 +181,7 @@ export default function App() {
       patch(r.sessionId, () => ({ settings: r.settings, account: r.account }));
       return;
     }
-    patch(r.sessionId, () => ({ ...blankChat(), cwd: r.cwd, settings: r.settings, account: r.account, t: resume ? { ...emptyTranscript(), loading: true } : emptyTranscript() }));
+    patch(r.sessionId, () => ({ ...blankChat(), asleep: false, cwd: r.cwd, settings: r.settings, account: r.account, t: resume ? { ...emptyTranscript(), loading: true } : emptyTranscript() }));
     if (resume) {
       const msgs = await call('sessions:messages', { id: resume, cwd: r.cwd }).catch(() => []);
       patch(r.sessionId, () => ({ t: fromHistory(msgs) }));
