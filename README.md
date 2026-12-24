@@ -20,12 +20,14 @@ MCP servers, and shows them in one window. Anthropic does not make Clawdeck.
   over at any time.
 - **Running sessions.** Every Claude Code session and shell on the PC, with its ports and a Stop
   button. Rename sessions; the session that Claude answered last is at the top.
-- **Sounds.** A sound when Claude finishes, asks a question or waits for you. Mute, set the volume, and
+- **Sounds.** A short song when you send a prompt, and a sound when Claude finishes, asks a question or waits for you. Mute, set the volume, and
   pick the sound of each event: a built-in one, your own file, or one from the game-sounds plugin.
 - **Remote control.** Continue a chat in the Claude app or on claude.ai.
 - **Updates itself** on Windows and Linux.
 
 ![Chat with tool rows, the small robot in the Send button, and the control panel with session settings and usage limits](docs/screenshots/chat.png)
+
+![The robot in the Send button: a pose for each kind of work, and its reactions to you](docs/screenshots/robot.gif)
 
 | | |
 |---|---|
