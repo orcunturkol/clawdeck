@@ -14,7 +14,7 @@ MCP servers, and shows them in one window. Anthropic does not make Clawdeck.
 
 [Features](#what-you-get) · [Quick start](#quick-start) · [The robot](#meet-the-robot) · [Keys](#keys) · [Good to know](#good-to-know) · [How it works](#how-it-works) · [Development](#development)
 
-![A chat in which Claude edits a test file. The robot in the Stop button holds a pencil, and the control panel shows the session settings and the usage limits.](docs/screenshots/chat.png)
+![Chats as tabs in the title bar, most of them in the groups Shop and Blog. In the open chat Claude edits a test file. The robot in the Stop button holds a pencil, and the control panel shows the session settings and the usage limits.](docs/screenshots/chat.png)
 
 ## What you get
 
