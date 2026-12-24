@@ -19,12 +19,14 @@ MCP servers, and shows them in one window. Anthropic does not make Clawdeck.
 ## What you get
 
 - **Many chats at once.** Each chat has its own Claude Code process. One chat goes on working while you read another one.
+- **A list or tabs.** Show the chats in a list like an editor, or in tabs like a browser. Put tabs into groups with a name and a color, and fold a group away.
 - **Multiple Claude accounts.** Add an account in a sign-in window; you do not paste a token. Pick the account of each chat.
 - **Live usage.** See the 5-hour and weekly limits of each account, and your tokens per day.
 - **Approvals.** Approve or deny each edit with its diff. Answer Claude's questions and approve its plans.
 - **Built-in browser.** Claude opens, reads and clicks pages in a live browser pane. You can take over at any time.
-- **Running sessions.** See every Claude Code session and shell on the PC, with its ports and a Stop button.
-- **Control panel.** Set the model, effort, Ultracode and permission mode of each chat. Turn MCP servers and plugins on or off. Look at skills, commands, agents and hooks, and edit CLAUDE.md and memory.
+- **Running sessions.** See every Claude Code session and shell on the PC, with its ports and a Stop button. Drag the rows into your own order.
+- **Side quests.** Your head wants to look up a keyboard, or build something that you should not? Give it a chat in the Quests tab. It has its own folder, `~/side-quests`, and a button that brings you back to work.
+- **Control panel.** Set the model, effort, Ultracode and permission mode of each chat. The other sections wait in a bar at the bottom; pin the ones that you want to keep open. Turn MCP servers and plugins on or off. Look at skills, commands, agents and hooks, and edit CLAUDE.md and memory.
 - **Sounds.** Hear a short song when you send a prompt, and a sound when Claude finishes or needs you. Pick each sound, use your own file, or mute them all.
 - **Remote control.** Continue a chat in the Claude app or on claude.ai.
 - **Updates itself** on Windows and Linux.
@@ -33,7 +35,7 @@ MCP servers, and shows them in one window. Anthropic does not make Clawdeck.
 |---|---|
 | ![An edit approval with the old and the new line, and the buttons Allow, Always allow and Deny](docs/screenshots/approval.png) | ![A web page in the browser pane, with the line "Claude is using the browser" and a Take over button](docs/screenshots/browser.png) |
 | **You decide.** Each edit waits for you, with its diff. | **Claude clicks, you watch.** Take over when you want to. |
-| ![The Running tab with three sessions, two shells and their ports](docs/screenshots/running.png) | ![The light theme in violet, with the color and sound settings](docs/screenshots/light.png) |
+| ![The Running tab with three sessions, two shells and their ports](docs/screenshots/running.png) | ![The light theme in violet, with the color settings open above the bar of icons](docs/screenshots/light.png) |
 | **Who uses port 5173?** The Running tab knows, and it can stop it. | **Any color you like.** Light and dark follow your desktop. |
 
 ## Quick start
@@ -86,7 +88,18 @@ You do not want a robot that dances? Turn off **Animations** in the Appearance s
 | `/` | Opens the skill and command list. Arrow keys and Tab pick an item. |
 | Shift+Tab | Goes to the next permission mode |
 | Tab or Right arrow | Takes the next prompt that Claude Code suggests in the empty box |
-| Escape | Stops a running turn |
+| Alt+Up, Alt+Down | Moves the selected row in the Running and Quests tabs |
+| Escape | Stops a running turn, or puts a dragged row back |
+
+With tabs (Appearance section, **Chats: Tabs**), you also have these keys:
+
+| Key | What it does |
+|---|---|
+| Ctrl+T, Ctrl+W | Opens a new chat, closes the open one |
+| Ctrl+Tab, Ctrl+Shift+Tab | Goes to the next or the previous tab |
+| Ctrl+1 to Ctrl+8, Ctrl+9 | Goes to that tab, or to the last one |
+| Alt+Left, Alt+Right | Moves the selected tab, also into a group |
+| Ctrl+B | Shows or hides the list of all chats |
 
 Paste or drop an image to attach it. Drop a file to add its path.
 

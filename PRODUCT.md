@@ -34,9 +34,11 @@ Inferred from README, not confirmed:
 ## Operating Context
 
 - A desktop window: folder and sessions on the left, chat in the center, control panel or browser
-  pane on the right.
+  pane on the right. The open chats can be tabs in the title bar instead of the list.
+- The panel shows Session, Accounts and Usage; the other sections are icons in a bar below them.
 - The user opens a project folder from the app grid or with `clawdeck <folder>`.
 - Several chats work at the same time. A chat can wait for an approval or an answer.
+- Side quests (chats that are not work) have their own tab and folder.
 - The Running tab shows every Claude Code session and shell on the PC, with ports and a Stop button.
 
 ## Capabilities and Constraints

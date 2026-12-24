@@ -24,6 +24,13 @@ nothing. A large one says hello in an empty chat (`src/components/Greeter.jsx`).
 Both are decoration, so they are hidden from screen readers; the status line
 says the same in words.
 
+Panel: Session, Accounts and Usage stay in view, because the user looks at them
+all day. Every other section is an icon in the bottom bar and opens in one
+drawer. A new section goes into the bar (`src/panel/dock.js`), not into the panel.
+
+Tab groups: nine fixed colors (`src/groups.js`) with dark text on the chip. A
+group color is the user's label and never a status.
+
 Type: JetBrains Mono for everything, as in an IDE. Ligatures are off, so a
 command shows its exact characters.
 

@@ -49,7 +49,8 @@ const SELECT_ALL = (ref) => `(() => {
 
 // One browser view, shown where the renderer's pane is.
 export class BrowserPane {
-  constructor(win, emit) {
+  constructor(win, emit, asTabs) {
+    this.asTabs = asTabs; // true while the window shows its chats as tabs
     this.win = win;
     this.emit = emit;
     this.view = null;
@@ -77,6 +78,13 @@ export class BrowserPane {
     for (const ev of ['did-start-loading', 'did-stop-loading', 'did-navigate', 'did-navigate-in-page', 'page-title-updated']) {
       wc.on(ev, () => this.sendState());
     }
+    // The keys of the chat tabs go to the window. Without this, Ctrl+W in a web page closes the window with all chats.
+    wc.on('before-input-event', (e, { type, key, control, meta, alt, shift }) => {
+      if (type !== 'keyDown' || !(control || meta) || alt || !this.asTabs() || !(shift ? /^tab$/i : /^([tw1-9]|tab)$/i).test(key)) return;
+      e.preventDefault();
+      this.win.webContents.focus();
+      this.win.webContents.sendInputEvent({ type: 'rawKeyDown', keyCode: key, modifiers: [control ? 'control' : 'meta', ...(shift ? ['shift'] : [])] });
+    });
     wc.on('did-start-navigation', () => { this.hasPage = true; this.sync(); });
     return this.view;
   }

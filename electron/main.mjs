@@ -1,6 +1,6 @@
-import { app, BrowserWindow, ipcMain, dialog, shell, nativeTheme, safeStorage } from 'electron';
+import { app, BrowserWindow, Menu, ipcMain, dialog, shell, nativeTheme, safeStorage } from 'electron';
 import { listSessions, getSessionMessages, getSessionInfo, renameSession, query } from '@anthropic-ai/claude-agent-sdk';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,7 +58,9 @@ async function byLastAnswer(list, cwdOf, since) {
   for (const r of list) r.lastAnswer = (await lastAnswer(r.sessionId, cwdOf(r))) || since(r) || 0;
   return list.sort((a, b) => b.lastAnswer - a.lastAnswer);
 }
-let state = { cwd: HOME, recent: [], webSearch: true, chatSettings: {}, layout: {}, look: null, sound: null };
+let state = { cwd: HOME, recent: [], webSearch: true, chatSettings: {}, layout: {}, look: null, sound: null, quests: [] };
+// Side quests get their own folder, so they leave the work folders alone.
+const QUEST_DIR = path.join(HOME, 'side-quests');
 
 // A folder on the command line opens there: clawdeck ~/project
 function folderArg(argv, cwd = process.cwd()) {
@@ -118,7 +120,7 @@ function trim() {
     const s = idle.shift();
     s.close();
     sessions.delete(s.id);
-    emit({ type: 'session-closed', sessionId: s.id });
+    emit({ type: 'session-closed', sessionId: s.id, asleep: true });
   }
 }
 
@@ -206,9 +208,12 @@ async function startSession({ cwd, resume }) {
   const d = await config.readDefaults(); // read first, so no other start runs between the checks below
   const live = resume && sessions.get(resume);
   const dir = live ? live.cwd : cwd;
-  state.cwd = dir;
-  state.recent = [dir, ...state.recent.filter((d) => d !== dir)].slice(0, 8);
-  saveState();
+  if (dir === QUEST_DIR) await mkdir(dir, { recursive: true });
+  else {
+    state.cwd = dir;
+    state.recent = [dir, ...state.recent.filter((d) => d !== dir)].slice(0, 8);
+    saveState();
+  }
   if (live) {
     activeId = live.id;
     live.lastUsed = Date.now();
@@ -241,7 +246,7 @@ function createWindow() {
       contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true,
     },
   });
-  pane = new BrowserPane(win, emit);
+  pane = new BrowserPane(win, emit, () => state.layout?.nav === 'tabs');
   // The app window needs no device or browser permission.
   const ses = win.webContents.session;
   ses.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
@@ -269,8 +274,14 @@ const handlers = {
   'win:minimize': () => win.minimize(),
   'win:maximize': () => (win.isMaximized() ? win.unmaximize() : win.maximize()),
   'win:close': () => win.close(),
+  // A native menu at a point of the page (CSS pixels). It answers with the id of the picked item, or null.
+  'win:menu': ({ items, x, y }) => new Promise((resolve) => {
+    const z = win.webContents.getZoomFactor();
+    const menu = Menu.buildFromTemplate(items.map(({ id, type, label, enabled }) => (type ? { type } : { label, enabled: enabled !== false, click: () => resolve(id) })));
+    menu.popup({ window: win, x: Math.round(x * z), y: Math.round(y * z), callback: () => setTimeout(() => resolve(null), 200) });
+  }),
 
-  'app:state': () => ({ ...state, home: HOME, claudePath, version: app.getVersion() }),
+  'app:state': () => ({ ...state, home: HOME, questDir: QUEST_DIR, claudePath, version: app.getVersion() }),
   'app:updateState': () => updater.view(),
   'app:update': () => updater.install(),
   'app:checkUpdate': () => updater.check(),
@@ -340,7 +351,8 @@ const handlers = {
     saveState();
     for (const s of sessions.values()) s.webSearch = state.webSearch;
   },
-  // Pane widths in px, from the drag handles: { rail, side, browser }. Each drag saves one of them.
+  // Pane widths in px, from the drag handles: { rail, side, browser }, the order of the Running tab: { order },
+  // chats as a list or as tabs: { nav, railOpen }, the groups of tabs: { groups }, and the sections that stay in the panel: { pinned }.
   'app:setLayout': (l) => {
     state.layout = { ...state.layout, ...l };
     saveState();
@@ -400,6 +412,19 @@ const handlers = {
 
   'sessions:list': async ({ cwd }) => {
     return byLastAnswer(await listSessions({ dir: cwd, limit: 60 }), (s) => s.cwd || cwd, (s) => s.lastModified);
+  },
+  // The chats of the Quests tab, in the user's order: [{ id, cwd }].
+  'sessions:setQuests': ({ list }) => {
+    state.quests = list.map(({ id, cwd }) => ({ id: String(id), cwd: String(cwd) }));
+    saveState();
+  },
+  // The same with titles. A chat without a transcript (no message was sent) is not in the answer.
+  'sessions:quests': async () => {
+    const all = await Promise.all(state.quests.map(async ({ id, cwd }) => {
+      const info = await getSessionInfo(id, { dir: cwd }).catch(() => null);
+      return info && { sessionId: id, cwd, title: info.customTitle || info.summary || 'Untitled session', lastAnswer: (await lastAnswer(id, cwd)) || info.lastModified };
+    }));
+    return all.filter(Boolean);
   },
   'sessions:messages': ({ id, cwd }) => getSessionMessages(id, { dir: cwd }),
   'sessions:rename': async ({ id, cwd, title }) => {

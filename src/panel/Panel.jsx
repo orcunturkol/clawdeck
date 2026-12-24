@@ -1,3 +1,4 @@
+import Dock from './Dock.jsx';
 import SessionSection from './SessionSection.jsx';
 import AccountsSection from './AccountsSection.jsx';
 import UsageSection from './UsageSection.jsx';
@@ -16,10 +17,11 @@ export default function Panel(props) {
   const commands = init?.commands || [];
   return (
     <aside className="panel" aria-label="Claude Code control panel">
+      <div className="panel-main">
       <SessionSection {...props} />
       <AccountsSection accounts={props.accounts} chatAccount={props.chatAccount} />
       <UsageSection ready={ready} turns={turns} live={liveLimits} accounts={props.accounts} chatAccount={props.chatAccount} />
-      <AppearanceSection />
+      <AppearanceSection nav={props.nav} setNav={props.setNav} />
       <SoundSection />
       <McpSection ready={ready} rev={rev} />
       <PluginsSection errors={init?.sysinit?.plugin_errors} onChanged={onPluginsChanged} />
@@ -30,6 +32,8 @@ export default function Panel(props) {
       <MemorySection cwd={cwd} rev={rev} />
       <ClaudeCodeSection />
       <GitSection />
+      </div>
+      <Dock />
     </aside>
   );
 }

@@ -9,12 +9,16 @@ export function updateLabel(u) {
   return [u.how === 'page' ? `Clawdeck ${u.version} is out` : `Update to ${u.version}`, true];
 }
 
-export default function TopBar({ title, side, setSide, maximized, browserBusy, account, onAccount, update, onUpdate, cwd }) {
+export default function TopBar({ title, side, setSide, maximized, browserBusy, account, onAccount, update, onUpdate, cwd, tabs, railOpen, onRail }) {
   const [label, ready] = update ? updateLabel(update) : [];
   return (
     <header className="topbar">
-      <div className="brand"><img src="./icon-16.png" srcSet="./icon-16.png 1x, ./icon-32.png 2x" alt="" className="brand-icon" /><span className="narrow-hide">Clawdeck</span></div>
-      <h1 className="topbar-title"><span key={title}>{title}</span></h1>
+      <div className={`brand ${tabs ? 'compact' : ''}`}><img src="./icon-16.png" srcSet="./icon-16.png 1x, ./icon-32.png 2x" alt="" className="brand-icon" /><span className="narrow-hide">Clawdeck</span></div>
+      {tabs ? <>
+        <button className="rail-toggle" aria-pressed={railOpen} aria-label="All chats" title="All chats: this folder, running, side quests (Ctrl+B)" onClick={onRail}><Icon name="window" /></button>
+        <h1 className="sr-only">{title}</h1>
+        {tabs}
+      </> : <h1 className="topbar-title"><span key={title}>{title}</span></h1>}
       <div className="topbar-actions">
         {update && (
           <button className="account-chip update-chip" onClick={onUpdate} disabled={!ready}

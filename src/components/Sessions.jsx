@@ -4,6 +4,8 @@ import { ago, baseName, folderPath, since, tidyPaths } from '../format.js';
 import { descriptionFor } from '../titles.js';
 import Icon from './Icon.jsx';
 import { useLeaving } from '../leaving.js';
+import { dragRow } from '../drag.js';
+import { arrange, move } from '../order.js';
 import { updateLabel } from './TopBar.jsx';
 
 const STATUS = {
@@ -24,7 +26,7 @@ export function where(r) {
 }
 
 // The title as a text box: Enter or a click elsewhere keeps the new name, Escape keeps the old one.
-function TitleEdit({ value, className, onDone }) {
+export function TitleEdit({ value, className, onDone }) {
   // Enter and Escape return the focus to the row; a click elsewhere keeps the focus where it went.
   const [text, setText] = useState(value);
   const ended = useRef(false);
@@ -95,37 +97,74 @@ function Shell({ sh, leaving, onStop, tools }) {
   );
 }
 
-function Running({ running, activeId, onView, onStop, onClose, onRename, toolsOf }) {
+const TO_QUESTS = { id: 'quests', label: 'Move to side quests' };
+const TO_WORK = { id: 'work', label: 'Move back to work' };
+const openMenu = (e, items) => { e.preventDefault(); return call('win:menu', { items, x: e.clientX, y: e.clientY }); };
+
+// The rows of the Running tab and of the Quests tab. Drag a row to give it another place, or drop it on the other tab.
+// Alt+Up, Alt+Down and the right-click menu do the same.
+function RunList({ running, quests, activeId, onView, onStop, onClose, onRename, toolsOf, onOrder, onQuest, announce }) {
   const [editing, setEditing] = useState(null);
-  const rows = useLeaving(useSteady(running, editing), (r) => r.sessionId);
+  const [held, setHeld] = useState(null); // the list as it was when the drag began
+  const [moved, setMoved] = useState(false);
+  const steady = useSteady(running, editing);
+  const rows = useLeaving(held || steady, (r) => r.sessionId);
+  const list = held || steady;
+  const ids = list.map((r) => r.sessionId);
+  const sort = (from, to) => { setMoved(true); onOrder(move(ids, from, to)); };
+  const step = (r, by) => {
+    const from = ids.indexOf(r.sessionId), to = from + by;
+    if (to < 0 || to >= ids.length) return;
+    sort(from, to);
+    announce(`${r.title || r.name || 'Chat'}: place ${to + 1} of ${ids.length}`);
+  };
+  const menu = async (e, r) => {
+    const i = ids.indexOf(r.sessionId);
+    const pick = await openMenu(e, [
+      { id: 'up', label: 'Move up', enabled: i > 0 }, { id: 'down', label: 'Move down', enabled: i < ids.length - 1 },
+      quests ? TO_WORK : TO_QUESTS, { id: 'rename', label: 'Rename' },
+    ]);
+    if (pick === 'up' || pick === 'down') step(r, pick === 'up' ? -1 : 1);
+    else if (pick === 'rename') setEditing(r.sessionId);
+    else if (pick) onQuest(r, pick === 'quests');
+  };
+  const drag = (e, r) => dragRow(e, {
+    row: e.currentTarget, sort: true, accepts: [quests ? 'work' : 'quests'],
+    onStart: () => setHeld(steady), onEnd: () => setHeld(null), onSort: sort, onDrop: (tab) => onQuest(r, tab === 'quests'),
+  });
   // The closed row takes the focus with it, so the keyboard goes to the row next to it.
   const close = (e, r) => {
     const li = e.currentTarget.closest('li'), next = li.nextElementSibling || li.previousElementSibling;
     if (onClose(r) !== false) next?.querySelector('.run-main')?.focus();
   };
   return (
-    <section className="running" aria-label="Running Claude Code sessions">
-      {rows.length === 0 && <p className="muted pad">No Claude Code session is running.</p>}
-      <ul className="run-list">
+    <section className="running" aria-label={quests ? 'Side quests' : 'Running Claude Code sessions'}>
+      {rows.length === 0 && <p className="muted pad">{quests ? 'No side quests. Start one here, or drag a chat onto this tab.' : 'No Claude Code session is running.'}</p>}
+      <ul className={`run-list ${moved ? 'moved' : ''}`}>
         {rows.map(({ item: r, leaving }) => {
-          const [label, tone] = STATUS[r.status] || [r.status, 'busy'];
+          const [label, tone] = r.past ? [ago(r.lastAnswer), 'past'] : STATUS[r.status] || [r.status, 'busy'];
+          const meta = <span className="run-meta">{baseName(r.cwd)}, {r.past ? '' : `${where(r)}, `}{label.toLowerCase()}</span>;
           const open = r.sessionId === activeId; // known at once; the list itself refreshes every 2 s
           return (
-            <li key={r.pid || r.sessionId} className={`run ${tone} ${open ? 'active' : ''} ${leaving ? 'leaving' : ''}`} inert={Boolean(leaving)}>
+            <li
+              key={r.sessionId} className={`run ${tone} ${open ? 'active' : ''} ${leaving ? 'leaving' : ''}`} inert={Boolean(leaving)}
+              onPointerDown={(e) => drag(e, r)} onContextMenu={(e) => menu(e, r)}
+              onKeyDown={(e) => { if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && editing !== r.sessionId) { e.preventDefault(); step(r, e.key === 'ArrowUp' ? -1 : 1); } }}
+            >
               <div className="run-row">
                 {editing === r.sessionId ? (
                   <div className="run-main">
                     <span className="led" />
                     <Icon name={PLACE_ICON[where(r)] || 'app'} className="run-icon" />
                     <TitleEdit value={r.title || r.name} className="run-title" onDone={(name, byKey) => { setEditing(null); if (byKey) focusRename(r.sessionId); if (name) onRename(r.sessionId, r.cwd, name); }} />
-                    <span className="run-meta">{baseName(r.cwd)}, {where(r)}, {label.toLowerCase()}</span>
+                    {meta}
                   </div>
                 ) : (
-                  <button className="run-main" onClick={() => onView(r)} title={`${r.title || r.name}\n${folderPath(r.cwd)}\nProcess ${r.pid}`}>
+                  <button className="run-main" onClick={() => onView(r)} title={`${r.title || r.name}\n${folderPath(r.cwd)}${r.pid ? `\nProcess ${r.pid}` : ''}\nDrag to move it, or right-click`}>
                     <span className="led" />
                     <Icon name={PLACE_ICON[where(r)] || 'app'} className="run-icon" />
                     <span className="run-title">{r.title || r.name}</span>
-                    <span className="run-meta">{baseName(r.cwd)}, {where(r)}, {label.toLowerCase()}</span>
+                    {meta}
                   </button>
                 )}
                 {editing !== r.sessionId && <RenameButton id={r.sessionId} onClick={() => setEditing(r.sessionId)} />}
@@ -170,18 +209,31 @@ function Version({ version, update, onUpdate, onRestart }) {
   );
 }
 
-export default function Sessions({ cwd, recent, sessions, activeId, running, onNew, onOpen, onView, onStopShell, onCloseChat, onRename, onPickDir, onDir, tab, setTab, version, update, onUpdate, onRestart, toolsOf }) {
+export default function Sessions({ quests, isQuest, order, onOrder, onQuest, onNewQuest, announce, cwd, recent, sessions, activeId, running, onNew, onOpen, onView, onStopShell, onCloseChat, onRename, onPickDir, onDir, tab, setTab, version, update, onUpdate, onRestart, toolsOf }) {
   const live = new Map((running || []).map((r) => [r.sessionId, r]));
   const [editing, setEditing] = useState(null);
-  const rows = useSteady(sessions || [], editing);
+  const mine = sessions && sessions.filter((s) => !isQuest(s.sessionId));
+  const rows = useSteady(mine || [], editing);
+  const work = (running || []).filter((r) => !isQuest(r.sessionId));
+  const sorted = arrange(work, order, (r) => r.sessionId);
+  const lists = { activeId, onView, onStop: onStopShell, onClose: onCloseChat, onRename, toolsOf, onQuest, announce };
   const tabProps = (id) => ({ 'aria-pressed': tab === id, onClick: () => setTab(id) });
   return (
     <aside className="sessions">
       <div className="rail-tabs" role="group" aria-label="Sessions">
-        <button {...tabProps('folder')}>This folder</button>
-        <button {...tabProps('running')}>Running <span className="tab-count" key={running?.length}>{running?.length || 0}</span></button>
+        <button {...tabProps('folder')} title="The chats of this folder">Folder</button>
+        <button {...tabProps('running')} data-drop="work" title="Every Claude Code session that runs on this PC">Running <span className="tab-count" key={work.length}>{work.length}</span></button>
+        <button {...tabProps('quests')} data-drop="quests" title="Side quests: chats that are not your work. Drop a chat here.">Quests <span className="tab-count" key={quests.length}>{quests.length}</span></button>
       </div>
-      {tab === 'running' ? <Running running={running || []} activeId={activeId} onView={onView} onStop={onStopShell} onClose={onCloseChat} onRename={onRename} toolsOf={toolsOf} /> : <>
+      {tab === 'running' && <>
+        <RunList key="running" running={sorted} onOrder={onOrder} {...lists} />
+        {work.some((r) => order?.includes(r.sessionId)) && <button className="small sort-back" onClick={() => onOrder(null)} title="Forget your own order">Sort by last answer</button>}
+      </>}
+      {tab === 'quests' && <>
+        <button className="new-session new-quest" onClick={onNewQuest}><Icon name="spark" />New side quest</button>
+        <RunList key="quests" quests running={quests} onOrder={(ids) => onOrder(ids, true)} {...lists} />
+      </>}
+      {tab === 'folder' && <>
         <div className="folder">
           <button className="folder-name" onClick={onPickDir} title={`${folderPath(cwd)}\nClick to choose another folder`}>
             <span className="folder-base"><Icon name="folder" />{baseName(cwd)}</span>
@@ -197,7 +249,7 @@ export default function Sessions({ cwd, recent, sessions, activeId, running, onN
         <button className="new-session" onClick={onNew}><Icon name="plus" />New session</button>
         <nav className="session-list" aria-label="Sessions in this folder">
           {sessions === null && <p className="muted pad">Loading sessions</p>}
-          {sessions?.length === 0 && <p className="muted pad">No sessions in this folder yet.</p>}
+          {mine?.length === 0 && <p className="muted pad">No sessions in this folder yet.</p>}
           {rows.map((s) => {
             const r = live.get(s.sessionId);
             const [label, tone] = r ? STATUS[r.status] || [r.status, 'busy'] : [];
@@ -205,7 +257,15 @@ export default function Sessions({ cwd, recent, sessions, activeId, running, onN
             const title = s.customTitle || s.summary || 'Untitled session';
             const meta = <span className="session-meta">{r ? `${label.toLowerCase()} in ${where(r)}` : ago(s.lastAnswer || s.lastModified)}{s.gitBranch ? `, ${s.gitBranch}` : ''}</span>;
             return (
-              <div key={s.sessionId} className="session-row">
+              <div
+                key={s.sessionId} className="session-row"
+                onPointerDown={(e) => dragRow(e, { row: e.currentTarget, accepts: ['quests'], onDrop: () => onQuest({ ...s, cwd: s.cwd || cwd, title }, true) })}
+                onContextMenu={async (e) => {
+                  const pick = await openMenu(e, [TO_QUESTS, { id: 'rename', label: 'Rename' }]);
+                  if (pick === 'rename') setEditing(s.sessionId);
+                  else if (pick) onQuest({ ...s, cwd: s.cwd || cwd, title }, true);
+                }}
+              >
                 {editing === s.sessionId ? (
                   <div className={cls}>
                     <TitleEdit value={title} className="session-title" onDone={(name, byKey) => { setEditing(null); if (byKey) focusRename(s.sessionId); if (name) onRename(s.sessionId, s.cwd || cwd, name); }} />

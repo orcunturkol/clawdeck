@@ -17,6 +17,7 @@ const fake={
  'session:init':{commands:[],agents:[],models:MODELS,account:{email:'you@example.com',subscriptionType:'Claude Max'},claude_code_version:'2.1.354',current_permission_mode:'default'},
  'session:context':{percentage:4,totalTokens:43800,maxTokens:1000000},
  'session:send':null,'session:close':null,'app:setLook':null,'app:setLayout':null,'settings:panelSet':null,'settings:panelGet':{open:{accounts:false}},
+ 'sessions:quests':[],'sessions:setQuests':null,'win:menu':null,
  'sessions:list':[{sessionId:ID,cwd:CWD,customTitle:'New session',gitBranch:'main',lastAnswer:now},{sessionId:'b',cwd:CWD,customTitle:'Add coupon codes',gitBranch:'main',lastAnswer:now-3*36e5},{sessionId:'c',cwd:CWD,customTitle:'Move the shop to Python 3.14',gitBranch:'main',lastAnswer:now-26*36e5}],
  'sessions:messages':[],'app:sounds':{own:[],packs:[],plugin:null},'app:setSound':null,'settings:bellGet':'auto',
  'running:list':[{pid:4101,sessionId:ID,cwd:CWD,name:'New session',title:'New session',entrypoint:'sdk-ts',kind:'interactive',status:'idle',startedAt:now-9e5,shells:[{pid:4160,start:'1',command:'python3 -m http.server 8000 --bind 127.0.0.1',startedAt:now-125e3,ports:[8000]}],mine:true,active:true,lastAnswer:now},
@@ -77,7 +78,7 @@ await res('t'+n); await did('Bash',{command:'python -m unittest -v test_cart'});
 await ask('Start a web server on port 8000 and check the shop page.'); await did('Bash',{command:'python3 -m http.server 8000 --bind 127.0.0.1',run_in_background:true}); await text('The server runs on `127.0.0.1:8000`. I will load the page now.'); await use('Bash',{command:'curl -s http://127.0.0.1:8000 | head'});
 await page.locator('.rail-tabs button').nth(1).click(); await page.waitForTimeout(3800); await shot('running');
 await res('t'+n); await text('The shop page loads with no errors.'); await end(7700,0.15);
-await page.getByRole('button',{name:'This folder'}).click();
+await page.getByRole('button',{name:'Folder',exact:true}).click();
 // 4. browser
 await page.getByRole('button',{name:'Browser',exact:true}).click();
 await page.evaluate(()=>window.deck.invoke('browser:navigate',{url:'https://www.iana.org/help/example-domains'})); 
@@ -92,7 +93,6 @@ await app.evaluate(()=>{globalThis.__fake['running:list'][0].status='idle';});
 await app.evaluate(async({ipcMain})=>globalThis.__send({type:'browser-state',state:{...await ipcMain._invokeHandlers.get('browser:state')({}),busy:false}}));
 // 5. light theme with another color
 await page.getByRole('button',{name:'Panel',exact:true}).click(); await page.emulateMedia({colorScheme:'light'}); await page.waitForTimeout(500);
-await page.getByRole('button',{name:'Violet',exact:true}).click(); await page.waitForTimeout(800);
-await page.evaluate(()=>{const s=[...document.querySelectorAll('.section')].find(x=>/Appearance/.test(x.textContent))||document.querySelector('.swatches');s.scrollIntoView({block:'center'});});
+await page.locator('[data-testid=dock-appearance]').click(); await page.getByRole('button',{name:'Violet',exact:true}).click(); await page.waitForTimeout(800);
 await page.waitForTimeout(3500); await shot('light');
 console.log(log.join('\n')); await app.close(); fs.rmSync(S,{recursive:true,force:true});

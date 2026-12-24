@@ -117,7 +117,7 @@ export default function AccountsSection({ accounts, chatAccount }) {
     setSigning(false);
   };
   return (
-    <Section id="accounts" title="Accounts" icon="person" summary={`${accounts.list.length} account${accounts.list.length === 1 ? '' : 's'}`} defaultOpen>
+    <Section id="accounts" title="Accounts" icon="person" summary={`${accounts.list.length} account${accounts.list.length === 1 ? '' : 's'}`} alert={chatAccount?.blocked ? 'this chat is at its limit' : ''} defaultOpen>
       <ul className="items">
         {accounts.list.map((a, i) => <Account key={a.id} a={a} i={i} count={accounts.list.length} act={act} here={a.id === chatAccount?.id} />)}
       </ul>
