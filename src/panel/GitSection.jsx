@@ -115,8 +115,6 @@ function GitBody() {
 
 export default function GitSection() {
   return (
-    <div data-testid="git-section">
-      <Section id="git" title="Git changes" icon="folder"><GitBody /></Section>
-    </div>
+    <Section id="git" title="Git changes" icon="branch"><div data-testid="git-section"><GitBody /></div></Section>
   );
 }

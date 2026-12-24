@@ -1,5 +1,6 @@
 import Section from './Section.jsx';
 import Switch from './Switch.jsx';
+import Icon from '../components/Icon.jsx';
 import { motionOn, PRESETS, setLook, swatch, useLook } from '../look.js';
 
 // The new color opens from the swatch that was clicked.
@@ -12,11 +13,20 @@ function pick(e, preset) {
   document.startViewTransition(set);
 }
 
-export default function AppearanceSection() {
+const NAVS = [['list', 'window', 'List', 'Your chats in a list on the left, as in a code editor'], ['tabs', 'browser', 'Tabs', 'Your open chats as tabs at the top, as in a browser']];
+
+export default function AppearanceSection({ nav, setNav }) {
   const look = useLook();
   const now = PRESETS.find((p) => p.hue === look.hue && p.tint === look.tint);
   return (
-    <Section id="appearance" title="Appearance" icon="spark" summary={now?.name || 'Your color'} defaultOpen>
+    <Section id="appearance" title="Appearance" icon="palette" summary={now?.name || 'Your color'} defaultOpen>
+      <div className="field"><span id="nav-pick">Chats</span>
+        <div className="nav-pick" role="group" aria-labelledby="nav-pick">
+          {NAVS.map(([id, icon, label, title]) => (
+            <button key={id} aria-pressed={nav === id} title={title} onClick={() => setNav(id)}><Icon name={icon} />{label}</button>
+          ))}
+        </div>
+      </div>
       <div className="swatches" role="group" aria-label="Color">
         {PRESETS.map((p) => (
           <button key={p.name} className="swatch" aria-label={p.name} title={p.name} aria-pressed={p === now}

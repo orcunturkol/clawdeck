@@ -12,6 +12,10 @@ import Panel from './panel/Panel.jsx';
 import BrowserPane from './components/BrowserPane.jsx';
 import Greeter from './components/Greeter.jsx';
 import LoginBar from './components/LoginBar.jsx';
+import Tabs from './components/Tabs.jsx';
+import { arrange } from './order.js';
+import { regroup, strip } from './groups.js';
+import { loadDock } from './panel/dock.js';
 import Resizer from './components/Resizer.jsx';
 
 // Claude Code answers this way when it has no login on this computer.
@@ -74,6 +78,15 @@ export default function App() {
   const [update, setUpdate] = useState(null);
   const [version, setVersion] = useState('');
   const [railTab, setRailTab] = useState('folder');
+  const [tabOrder, setTabOrder] = useState([]);
+  const tabTitles = useRef({});
+  const [groups, setGroups] = useState(null); // null until the saved ones are here
+  const [quests, setQuestState] = useState([]); // [{ id, cwd }]: the chats of the Quests tab, in the user's order
+  const [questInfo, setQuestInfo] = useState([]); // their titles, also when they do not run
+  const questsRef = useRef(quests);
+  const questDir = useRef('');
+  const opened = useRef([]); // the chats that were on the screen, the last one at the end
+  const isQuest = (id) => questsRef.current.some((q) => q.id === id);
   const railTabRef = useRef(railTab);
   railTabRef.current = railTab;
   const [viewing, setViewing] = useState(null); // a session that runs in another process, read only
@@ -112,6 +125,13 @@ export default function App() {
     call('sessions:list', { cwd: dir }).then(setSessions).catch(() => setSessions([]));
   }, []);
 
+  const loadQuests = useCallback(() => { call('sessions:quests').then(setQuestInfo).catch(() => {}); }, []);
+  const setQuests = useCallback((list) => {
+    questsRef.current = list;
+    setQuestState(list);
+    call('sessions:setQuests', { list }).then(loadQuests).catch((e) => setError(e.message));
+  }, [loadQuests]);
+
   const loadInit = useCallback(async (id) => {
     try {
       const info = await call('session:init', { sessionId: id });
@@ -141,6 +161,12 @@ export default function App() {
       return;
     }
     current.current = r.sessionId;
+    opened.current = [...opened.current.filter((id) => id !== r.sessionId), r.sessionId];
+    const inQuests = r.cwd === questDir.current;
+    let list = questsRef.current;
+    if (emptyPrev && !pc.t.loading && prev !== r.sessionId) list = list.filter((q) => q.id !== prev);
+    if (inQuests && !resume) list = [{ id: r.sessionId, cwd: r.cwd }, ...list];
+    if (list.length !== questsRef.current.length || list[0] !== questsRef.current[0]) setQuests(list);
     setSessionId(r.sessionId);
     setDraft(drafts.current[r.sessionId] || '');
     if (emptyPrev && prev !== r.sessionId) {
@@ -148,7 +174,7 @@ export default function App() {
       patch(prev, () => ({ ended: true }));
     }
     setCwd(r.cwd);
-    setRecent((rc) => [r.cwd, ...rc.filter((d) => d !== r.cwd)].slice(0, 8));
+    if (!inQuests) setRecent((rc) => [r.cwd, ...rc.filter((d) => d !== r.cwd)].slice(0, 8));
     loadSessions(r.cwd);
     // Still running in this window: show it as it is.
     if (r.live && known) {
@@ -161,7 +187,7 @@ export default function App() {
       patch(r.sessionId, () => ({ t: fromHistory(msgs) }));
     }
     loadInit(r.sessionId);
-  }, [loadInit, loadSessions, patch]);
+  }, [loadInit, loadSessions, patch, setQuests]);
 
   useEffect(() => {
     (async () => {
@@ -170,7 +196,19 @@ export default function App() {
       setRecent(st.recent || []);
       setWebSearchState(st.webSearch !== false);
       setLayout(st.layout || {});
+      loadDock(st.layout?.pinned);
+      // The chats of a saved group come back as tabs; a click opens one again.
+      const saved = st.layout?.groups || [];
+      for (const { id, cwd: dir, title: name } of saved.flatMap((g) => g.chats)) {
+        tabTitles.current[id] = name;
+        patch(id, () => ({ cwd: dir, ended: true, asleep: true }));
+      }
+      setGroups(saved.map(({ chats: list, ...g }) => ({ ...g, ids: list.map((c) => c.id) })));
       loadSound(st.sound);
+      questDir.current = st.questDir;
+      questsRef.current = st.quests || [];
+      setQuestState(questsRef.current);
+      loadQuests();
       setVersion(st.version || '');
       call('accounts:list').then(setAccounts).catch(() => {});
       call('app:updateState').then(setUpdate).catch(() => {});
@@ -212,7 +250,7 @@ export default function App() {
           }
           return out;
         });
-        if (m.type === 'result') loadSessions(cwdRef.current);
+        if (m.type === 'result') { loadSessions(cwdRef.current); if (isQuest(id)) loadQuests(); }
         break;
       }
       case 'running': patch(id, (c) => ({ t: { ...c.t, running: e.running } })); break;
@@ -224,7 +262,7 @@ export default function App() {
         patch(id, (c) => ({ ended: true, error: 'Claude Code stopped in this chat. Click it in the list to open it again.', t: { ...c.t, running: false } }));
         break;
       // Closed to save memory while idle; clicking it opens it again from its history.
-      case 'session-closed': patch(id, () => ({ ended: true })); break;
+      case 'session-closed': patch(id, () => ({ ended: true, asleep: e.asleep })); break;
       // The chat's process moved to another account; the chat and its history stay.
       case 'session-restarted':
         patch(id, (c) => ({
@@ -270,7 +308,7 @@ export default function App() {
   // A chat of this window opens as a live chat; one that runs elsewhere opens read only.
   const view = (r) => {
     setViewing(null);
-    if (r.mine) { start(r.cwd, r.sessionId); return; }
+    if (r.mine || r.past) { start(r.cwd, r.sessionId); return; }
     setViewT({ ...emptyTranscript(), loading: true });
     setViewing({ sessionId: r.sessionId, cwd: r.cwd, title: r.title || r.name, where: where(r) });
   };
@@ -298,7 +336,34 @@ export default function App() {
       await call('sessions:rename', { id, cwd: dir, title });
     } catch (e) { setError(e.message); }
     loadSessions(cwdRef.current);
+    loadQuests();
     call('running:list', { detail: railTabRef.current === 'running' }).then(setRunning).catch(() => {});
+  };
+
+  // The rows of the Quests tab: a chat that runs shows its state, any other one its last answer.
+  const questRows = quests.map(({ id, cwd: dir }) => {
+    const live = alive.find((r) => r.sessionId === id), info = questInfo.find((q) => q.sessionId === id);
+    if (live) return live;
+    if (info) return { ...info, past: true, shells: [] };
+    return id === sessionId ? { sessionId: id, cwd: dir, title: 'New side quest', status: 'idle', mine: true, shells: [] } : null;
+  }).filter(Boolean);
+
+  const toQuest = (r, on) => {
+    setQuests(on ? [{ id: r.sessionId, cwd: r.cwd }, ...quests.filter((q) => q.id !== r.sessionId)] : quests.filter((q) => q.id !== r.sessionId));
+    setByes((n) => n + 1);
+    announce(`${r.title || r.name || 'Chat'}: ${on ? 'now a side quest' : 'back to work'}`);
+  };
+  const setOrder = (ids, inQuests) => {
+    if (!inQuests) { savePane('order', ids); return; }
+    const place = (q) => ids.indexOf(q.id);
+    setQuests([...quests].sort((a, b) => place(a) - place(b)));
+  };
+  // The last work chat that still runs here, else a new one in the last work folder.
+  const backToWork = () => {
+    const id = [...opened.current].reverse().find((x) => !isQuest(x) && chatsRef.current[x] && !chatsRef.current[x].ended);
+    if (railTab === 'quests') setRailTab('folder');
+    if (id) start(chatsRef.current[id].cwd, id);
+    else openFolder(recent[0] || home.dir);
   };
 
   const stopShell = async (sh) => {
@@ -376,6 +441,86 @@ export default function App() {
     call('app:setLayout', { [key]: w }).catch(() => {});
   };
 
+  // The open chats as tabs. A chat that closed to save memory keeps its tab.
+  const tabOf = ([id, c]) => {
+    const r = running.find((x) => x.sessionId === id), info = sessions?.find((s) => s.sessionId === id) || questInfo.find((q) => q.sessionId === id);
+    const asked = c.t.items.find((i) => i.kind === 'user')?.text;
+    const named = info?.customTitle || r?.title || info?.summary || info?.title;
+    if (named) tabTitles.current[id] = named;
+    return {
+      id, cwd: c.cwd || cwd, quest: isQuest(id), fresh: !asked && !named,
+      title: named || tabTitles.current[id] || asked || (isQuest(id) ? 'New side quest' : 'New session'),
+      state: c.asleep ? 'asleep' : c.t.permissions.length ? 'wait' : c.t.running ? 'busy' : 'idle',
+    };
+  };
+  const tabs = arrange(Object.entries(chats).filter(([id, c]) => id === sessionId || c.asleep || !c.ended).map(tabOf), tabOrder, (x) => x.id, true);
+  if (viewing) tabs.push({ id: viewing.sessionId, cwd: viewing.cwd, title: viewing.title, state: 'view' });
+  const openTab = (x) => {
+    toChat();
+    if (x.state === 'view') return;
+    setViewing(null);
+    start(x.cwd, x.id);
+  };
+  // Groups are saved with the folder and the name of each chat. An empty chat has nothing to come back to.
+  const keep = groups && JSON.stringify(groups.map(({ ids, ...g }) => ({
+    ...g, chats: tabs.filter((x) => ids.includes(x.id) && !x.fresh && x.state !== 'view').map((x) => ({ id: x.id, cwd: x.cwd, title: x.title })),
+  })).filter((g) => g.chats.length));
+  const kept = useRef(null);
+  useEffect(() => {
+    if (keep === null) return;
+    if (kept.current !== null && kept.current !== keep) call('app:setLayout', { groups: JSON.parse(keep) }).catch(() => {});
+    kept.current = keep;
+  }, [keep]);
+
+  const closeTab = async (x, ...more) => {
+    if (x.state === 'view') { setViewing(null); return; }
+    const all = [x, ...more], ids = all.map((y) => y.id), working = all.filter((y) => y.state === 'busy' || y.state === 'wait');
+    if (working.length && !window.confirm(`${working.length === 1 ? 'This chat is' : 'These chats are'} still working. Stop and close?\n\n${working.map((y) => y.title).join('\n')}`)) return;
+    if (ids.includes(current.current)) {
+      x = all.find((y) => y.id === current.current);
+      const mine = tabs.filter((y) => y.state !== 'view' && (y === x || !ids.includes(y.id))), i = mine.findIndex((y) => y.id === x.id), next = mine[i + 1] || mine[i - 1];
+      if (!next && x.fresh) return; // the last tab is already an empty one
+      if (next) await start(next.cwd, next.id);
+      else await start(x.cwd === questDir.current ? recent[0] || home.dir : x.cwd);
+      if (current.current === x.id) return; // no other chat opened
+    }
+    setGroups((list) => ids.reduce((g, id) => regroup(g, id, null), list || []));
+    for (const id of ids) {
+      patch(id, () => ({ ended: true, asleep: false }));
+      leave(id);
+      call('session:close', { sessionId: id }).catch((e) => setError(e.message));
+    }
+  };
+  const newIn = async (group, last) => {
+    toChat(); setViewing(null);
+    await start(last.cwd);
+    setGroups((list) => regroup(list, current.current, group.id));
+  };
+  const asTabs = layout.nav === 'tabs', railShown = !asTabs || Boolean(layout.railOpen);
+  const newChat = () => { toChat(); setViewing(null); start(cwd === questDir.current ? recent[0] || home.dir : cwd); };
+  const newQuest = () => { toChat(); setViewing(null); start(questDir.current); };
+  const toggleRail = () => savePane('railOpen', !layout.railOpen);
+  const shownTabs = strip(tabs, groups || [], viewing ? viewing.sessionId : sessionId).filter((x) => x.tab).map((x) => x.tab); // in the order on the screen
+  // The keys of a browser. They read the newest tabs from a ref, so the listener stays the same.
+  const keys = useRef(null);
+  keys.current = !asTabs ? null : (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return false;
+    const tabs = shownTabs, i = tabs.findIndex((x) => x.id === (viewing ? viewing.sessionId : sessionId)), k = e.key.toLowerCase();
+    if (k === 'tab') openTab(tabs[(i + (e.shiftKey ? -1 : 1) + tabs.length) % tabs.length]);
+    else if (e.shiftKey) return false;
+    else if (k === 't') newChat();
+    else if (k === 'w') closeTab(tabs[i]);
+    else if (k === 'b') toggleRail();
+    else if (/^[1-9]$/.test(k)) { const x = k === '9' ? tabs.at(-1) : tabs[k - 1]; if (x) openTab(x); }
+    else return false;
+    return true;
+  };
+  useEffect(() => {
+    const on = (e) => { if (keys.current?.(e)) e.preventDefault(); };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
+
   const setWebSearch = (on) => {
     setWebSearchState(on);
     call('session:setWebSearch', { on }).catch((e) => setError(e.message));
@@ -384,7 +529,7 @@ export default function App() {
   // Going to a folder opens its live chat when there is one; only New session makes another process.
   const openFolder = (dir) => {
     setViewing(null);
-    const live = Object.entries(chatsRef.current).find(([, c]) => c.cwd === dir && !c.ended);
+    const live = Object.entries(chatsRef.current).find(([id, c]) => c.cwd === dir && !c.ended && !isQuest(id));
     start(dir, live?.[0]);
   };
 
@@ -418,27 +563,42 @@ export default function App() {
   );
 
   return (
-    <div className={`app side-${side}`} style={{ '--rail-w': layout.rail && `${layout.rail}px`, '--side-w': layout.side && `${layout.side}px`, '--browser-w': layout.browser && `${layout.browser}px` }}>
+    <div className={`app side-${side} ${railShown ? '' : 'no-rail'}`} style={{ '--rail-w': layout.rail && `${layout.rail}px`, '--side-w': layout.side && `${layout.side}px`, '--browser-w': layout.browser && `${layout.browser}px` }}>
       <div className="sr-only" role="status">{said}</div>
       <TopBar
         title={title} side={side} setSide={(v) => setSide(side === v ? 'none' : v)} maximized={maximized} browserBusy={browser.busy}
         account={chatAccount} onAccount={() => setSide('panel')} update={update} onUpdate={runUpdate} cwd={cwd}
+        railOpen={railShown} onRail={toggleRail}
+        tabs={asTabs && (
+          <Tabs tabs={tabs} activeId={viewing ? viewing.sessionId : sessionId} onOpen={openTab} onClose={closeTab} onNew={newChat} onOrder={setTabOrder} onRename={rename}
+            groups={(groups || []).filter((g) => tabs.some((x) => g.ids.includes(x.id)))} setGroups={setGroups} onNewIn={newIn}
+            onNewQuest={newQuest} onShowAll={toggleRail} onList={() => savePane('nav', 'list')} announce={announce}
+            onQuest={(x, on) => toQuest({ sessionId: x.id, cwd: x.cwd, title: x.title }, on)} />
+        )}
       />
-      <Sessions
+      {railShown && <Sessions
         cwd={cwd} recent={recent} sessions={sessions} activeId={viewing ? viewing.sessionId : sessionId} running={alive}
+        quests={questRows} isQuest={isQuest} order={layout.order} onOrder={setOrder} onQuest={toQuest} announce={announce}
+        onNewQuest={newQuest}
         onNew={() => { toChat(); setViewing(null); start(cwd); }} onOpen={(id) => { toChat(); setViewing(null); start(cwd, id); }}
         onView={(...a) => { toChat(); view(...a); }} onStopShell={stopShell} onCloseChat={closeChat} onRename={rename} onPickDir={pickDir} onDir={(dir) => { toChat(); openFolder(dir); }}
         tab={railTab} setTab={setRailTab} version={version} update={update} onUpdate={runUpdate} onRestart={restart}
         toolsOf={(id) => (viewing?.sessionId === id && viewT ? viewT.tools : chats[id]?.t.tools)}
-      />
+      />}
       <main className="chat">
-        <Resizer edge="left" label="Session list width" prop="--rail-w" min={180} onDone={(w) => savePane('rail', w)} />
+        {railShown && <Resizer edge="left" label="Session list width" prop="--rail-w" min={180} onDone={(w) => savePane('rail', w)} />}
         {side === 'panel' && <Resizer edge="right" label="Panel width" prop="--side-w" min={300} onDone={(w) => savePane('side', w)} />}
         {side === 'browser' && <Resizer edge="right" label="Browser width" prop="--browser-w" min={480} onDone={(w) => savePane('browser', w)} />}
         {viewing && (
           <div className="viewing-bar">
             <span>You are reading a session that runs in {viewing.where === 'terminal' ? 'a terminal tab' : 'another app'} in {baseName(viewing.cwd)}. Reply to it there.</span>
             <button className="small" onClick={() => setViewing(null)}>Back to my session</button>
+          </div>
+        )}
+        {!viewing && isQuest(sessionId) && (
+          <div className="viewing-bar quest-bar">
+            <span>This is a side quest. Your work waits for you.</span>
+            <button className="small" onClick={backToWork}>Back to work</button>
           </div>
         )}
         {shown?.loading
@@ -472,6 +632,7 @@ export default function App() {
         <Panel
           init={init} cwd={cwd} rev={rev} turns={cur.turns} sessionCost={cur.cost} accounts={accounts}
           liveLimits={chatAccount?.usage} chatAccount={chatAccount}
+          nav={asTabs ? 'tabs' : 'list'} setNav={(v) => savePane('nav', v)}
           settings={settings} setModel={setModel} setEffort={setEffort} setUltracode={setUltracode} setMode={setMode} setAccount={setAccount}
           onInsert={(text) => { setDraft(text); toChat(); }} onPluginsChanged={onPluginsChanged}
         />

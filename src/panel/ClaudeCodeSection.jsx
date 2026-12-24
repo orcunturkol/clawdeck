@@ -36,7 +36,7 @@ export default function ClaudeCodeSection() {
   };
 
   return (
-    <Section id="claudecode" title="Claude Code" icon="cartridge" summary={info?.version || ''}>
+    <Section id="claudecode" title="Claude Code" icon="terminal" summary={info?.version || ''} alert={info?.upToDate === false ? 'update available' : ''}>
       {!info && !error && <p className="muted">Reading the installed version</p>}
       {error && <p className="err">{error}</p>}
       {info && !info.found && <p className="muted" data-testid="claudecode-missing">Claude Code is not installed.</p>}
