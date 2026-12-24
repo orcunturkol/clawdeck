@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } from 'node:
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { choiceOf, DEFAULTS, EVENTS, mayPlay, soundFor } from '../src/sound.js';
-import { evenGain, SAMPLES } from '../src/samples.js';
+import { ANY_SONG, evenGain, SAMPLES, SONGS } from '../src/samples.js';
 import { addSound, cleanSound, listSounds, pluginFlags, readSound, removeSound, soundPath, soundPlugin } from '../electron/sounds.mjs';
 
 const sdk = (msg) => soundFor({ type: 'sdk', msg });
@@ -12,8 +12,18 @@ const tmp = () => mkdtempSync(path.join(tmpdir(), 'clawdeck-sound-'));
 
 test('each event has its own key and a sample that exists', () => {
   assert.equal(new Set(EVENTS.map((e) => e.key)).size, EVENTS.length);
-  for (const e of EVENTS) assert.ok(SAMPLES[e.sound], e.key);
-  assert.deepEqual(EVENTS.filter((e) => e.on).map((e) => e.key), ['done', 'question', 'approval', 'plan', 'error', 'limit']);
+  for (const e of EVENTS) assert.ok(e.sound === ANY_SONG || SAMPLES[e.sound], e.key);
+  assert.deepEqual(EVENTS.filter((e) => e.on).map((e) => e.key), ['sent', 'done', 'question', 'approval', 'plan', 'error', 'limit']);
+  assert.equal(soundFor({ type: 'sent' }), 'sent');
+});
+
+test('the songs are short and in the range that small speakers play', () => {
+  assert.ok(SONGS.length >= 10 && !SAMPLES[ANY_SONG]);
+  for (const id of SONGS) {
+    const { notes } = SAMPLES[id], end = Math.max(...notes.map((x) => x.t + x.d));
+    assert.ok(end > 0.7 && end < 1.7, `${id}: ${end}`);
+    for (const x of notes) assert.ok(x.f > 250 && x.f < 1600, `${id}: ${x.f}`);
+  }
 });
 
 test('a turn that ends: finished, error, and the Stop of the user', () => {

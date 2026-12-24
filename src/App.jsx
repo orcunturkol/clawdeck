@@ -298,6 +298,7 @@ export default function App() {
 
   const send = (text, images) => {
     const id = current.current;
+    hear({ type: 'sent' });
     patch(id, (c) => ({ t: addUserPrompt(c.t, text, images), suggestion: '' }));
     call('session:send', { sessionId: id, text, images }).catch((e) => patch(id, () => ({ error: e.message })));
   };
