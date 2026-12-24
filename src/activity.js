@@ -24,8 +24,8 @@ export function activity(t) {
   return { mode: 'think', label: 'Working' };
 }
 
-// How the last turn ended: 'done', 'error', or 'idle' when no turn ended.
+// How the last turn ended: 'done', 'error', or 'idle' when no turn ended or the user stopped it.
 export function outcome(t) {
   const last = t.items.at(-1);
-  return last?.kind === 'result' ? (last.ok ? 'done' : 'error') : 'idle';
+  return last?.kind === 'result' && !last.stopped ? (last.ok ? 'done' : 'error') : 'idle';
 }

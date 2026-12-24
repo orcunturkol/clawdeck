@@ -1,4 +1,5 @@
 // Turns SDK messages into display items for the chat.
+import { errorText, stoppedByUser } from './result.js';
 
 let seq = 0;
 const nid = () => `i${++seq}`;
@@ -17,6 +18,7 @@ function cleanUserText(text) {
   if (cmd) return { text: `${cmd[1]} ${cmd[2] || ''}`.trim() };
   const out = text.match(/<local-command-stdout>([\s\S]*?)<\/local-command-stdout>/);
   if (out) return { notice: out[1].trim() };
+  if (/^\[Request interrupted by user/.test(text.trim())) return { notice: 'You stopped Claude.' };
   if (/^<(local-command-caveat|system-reminder|task-notification)/.test(text.trim())) return {};
   return { text: text.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '').trim() };
 }
@@ -116,7 +118,7 @@ export function applyMessage(state, msg, fromHistory = false) {
       s.items = [...s.items, {
         kind: 'result', id: nid(), ok: !msg.is_error, subtype: msg.subtype,
         cost: msg.total_cost_usd, ms: msg.duration_ms, turns: msg.num_turns,
-        error: msg.is_error ? (msg.errors?.join('\n') || msg.result) : null,
+        stopped: stoppedByUser(msg), error: msg.is_error ? errorText(msg) : null,
       }];
       break;
     }

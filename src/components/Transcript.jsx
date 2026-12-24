@@ -52,9 +52,10 @@ function Item({ item, tools }) {
     case 'tool': return tools[item.id] ? <Tool tool={tools[item.id]} tools={tools} /> : null;
     case 'notice': return <Notice item={item} />;
     case 'result':
+      if (item.stopped) return <p className="turn-end">You stopped Claude{item.ms ? ` after ${duration(item.ms)}` : ''}.</p>;
       return item.ok
         ? <p className="turn-end">{duration(item.ms)}{item.cost ? `, $${item.cost.toFixed(2)}` : ''}</p>
-        : <p className="turn-end err">{item.error || `Stopped: ${item.subtype}`}</p>;
+        : <p className="turn-end err">{item.error}</p>;
     default: return null;
   }
 }
