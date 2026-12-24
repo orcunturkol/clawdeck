@@ -1,6 +1,6 @@
 // Takes the README pictures of the app with example data and writes them to docs/screenshots.
 // It opens a second Clawdeck with its own empty home folder, answers every call itself and sends no prompt to Claude.
-// Usage: npx vite build && node scripts/readme-shots.mjs      (needs ImageMagick and a connection for the browser picture)
+// Usage: npx vite build && node scripts/readme-shots.mjs      (add `tabs` for only that picture; needs ImageMagick and a connection for the browser picture)
 import { _electron } from 'playwright-core'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
 const ROOT=path.resolve(import.meta.dirname,'..'), OUT=ROOT+'/docs/screenshots', VERSION=JSON.parse(fs.readFileSync(ROOT+'/package.json','utf8')).version;
 const S=fs.mkdtempSync(os.tmpdir()+'/clawdeck-shots-'); fs.mkdirSync(S+'/demo-shop'); fs.mkdirSync(S+'/home/.claude',{recursive:true});
@@ -56,6 +56,7 @@ const shot=async(name)=>{await page.mouse.move(700,300);await page.evaluate(()=>
   await page.evaluate(()=>document.getAnimations().forEach(a=>a.playState==='paused'&&a.play()));
   const t=await page.evaluate(()=>document.documentElement.innerText+[...document.querySelectorAll('[title]')].map(e=>e.title).join('\n')); if(t.includes(os.userInfo().username)||t.includes(os.homedir())) log.push('PRIVATE TEXT in '+name);};
 const OLD='    return round(subtotal * discount, 2)', NEW='    return round(subtotal * (1 - discount), 2)', F=CWD+'/cart.py';
+if(process.argv[2]!=='tabs'){
 // 0. an empty chat: point at the robot, so that it waves
 await page.hover('.greeter'); await page.waitForTimeout(800); save('hello',await grab());
 await app.evaluate((_,on)=>{const f=globalThis.__fake;f['sessions:list'][0].customTitle='Cart.py bug';Object.assign(f['running:list'][0],on);},{name:'Cart.py bug',title:'Cart.py bug',status:'busy'});
@@ -95,4 +96,24 @@ await app.evaluate(async({ipcMain})=>globalThis.__send({type:'browser-state',sta
 await page.getByRole('button',{name:'Panel',exact:true}).click(); await page.emulateMedia({colorScheme:'light'}); await page.waitForTimeout(500);
 await page.locator('[data-testid=dock-appearance]').click(); await page.getByRole('button',{name:'Violet',exact:true}).click(); await page.waitForTimeout(800);
 await page.waitForTimeout(3500); await shot('light');
+}
+// 6. tabs and groups, dark again: the groups come back as at a start, and a click wakes each chat
+const chat=(id,title,cwd=CWD)=>({id,title,cwd});
+await app.evaluate(({ipcMain},groups)=>{const f=globalThis.__fake; f['sessions:list'][0].customTitle='Cart.py bug';
+  Object.assign(f['app:state'],{questDir:'/home/you/side-quests',quests:[{id:'q',cwd:'/home/you/side-quests'}],layout:{nav:'tabs',groups}});
+  f['sessions:messages']=[{type:'user',message:{role:'user',content:'Hello'}}]; // a chat without a message closes when you leave it
+  f['settings:panelGet']={open:{accounts:false}};
+  const start=f['session:start']; ipcMain.removeHandler('session:start'); ipcMain.handle('session:start',(_e,o)=>({...start,sessionId:o.resume||'new',cwd:o.cwd||start.cwd}));
+},[{id:'g1',name:'Shop',color:'Blue',folded:false,chats:[chat(ID,'Cart.py bug'),chat('b','Add coupon codes'),chat('c','Move the shop to Python 3.14')]},
+  {id:'g2',name:'Blog',color:'Green',folded:false,chats:[chat('d','Write the release post',H+'/Projects/blog'),chat('f','Fix the RSS feed',H+'/Projects/blog')]},
+  {id:'g3',name:'',color:'Gray',folded:false,chats:[chat('q','Best keyboard?',H+'/side-quests')]}]);
+await page.emulateMedia({colorScheme:'dark'}); await page.reload(); await page.waitForSelector('textarea:not([disabled])'); await page.waitForTimeout(1500);
+for(const t of ['Add coupon','Move the','Write the','Fix the','Best','Cart.py']){await page.locator('.tab',{hasText:t}).locator('.tab-main').click();await page.waitForTimeout(250);}
+await page.locator('[data-group=g3]').click({button:'right'}); await page.getByRole('button',{name:'Ungroup',exact:true}).click();
+await page.locator('[data-group=g2]').click();
+for(const id of [ID,'b']) await emit({sessionId:id,type:'running',running:true});
+await text('I will add the test next to the other two.'); await use('Edit',{file_path:CWD+'/test_cart.py',old_string:'a',new_string:'b'});
+await emit({sessionId:'b',type:'running',running:true}); await emit({sessionId:'d',type:'permission',id:'p2',toolName:'Edit',input:{file_path:F,old_string:OLD,new_string:NEW}});
+await page.locator('[data-group=g1]').click({button:'right'}); await page.waitForTimeout(1500); await shot('tabs');
+execFileSync('magick',[OUT+'/tabs.png','-gravity','north','-crop','100%x46%+0+0','+repage','-strip',OUT+'/tabs.png']);
 console.log(log.join('\n')); await app.close(); fs.rmSync(S,{recursive:true,force:true});
