@@ -1,5 +1,5 @@
 // Pure part of leaving.js, so the tests can read it.
-export const LEAVE_MS = 420; // as long as the `leave` animation in styles.css
+export const LEAVE_MS = 460; // as long as the `leave` animation in styles.css
 
 // before: the rows of the last time. A row that left stays behind the row that was above it, until its time is over.
 export function keepLeaving(before, list, keyOf, now) {

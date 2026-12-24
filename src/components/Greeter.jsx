@@ -3,7 +3,7 @@ import sheet from '../assets/pet.png';
 import { motionOn, useLook } from '../look.js';
 import { FRAMES, POSES } from '../pet.js';
 
-const HELLO = [['jump', 200], ['crouch', 100], ...POSES.hi.steps, ['still', 0]];
+const HELLO = [['still', 250], ['crouch', 120], ['jump', 200], ['crouch', 100], ...POSES.hi.steps, ['still', 0]];
 
 // The robot says hello one time in an empty chat, and again when you point at it.
 export default function Greeter() {

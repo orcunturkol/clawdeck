@@ -212,7 +212,7 @@ export default function Sessions({ cwd, recent, sessions, activeId, running, onN
                     {meta}
                   </div>
                 ) : (
-                  <button className={cls} onClick={() => (r && !r.mine ? onView(r) : onOpen(s.sessionId))}>
+                  <button className={cls} title={title} onClick={() => (r && !r.mine ? onView(r) : onOpen(s.sessionId))}>
                     <span className="session-title">{r && <span className="led" />}{title}</span>
                     {meta}
                   </button>

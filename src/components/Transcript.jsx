@@ -70,6 +70,13 @@ export default function Transcript({ t, chatId, answer, empty }) {
   useEffect(() => {
     if (stick.current && ref.current) ref.current.scrollTop = ref.current.scrollHeight;
   });
+  // A smaller window must not hide the newest lines, for example the buttons of an approval.
+  useEffect(() => {
+    const el = ref.current;
+    const seen = new ResizeObserver(() => { if (stick.current) el.scrollTop = el.scrollHeight; });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
   const live = t.live ? Object.entries(t.live.blocks).sort(([a], [b]) => a - b) : [];
   return (
     <div className="transcript" ref={ref} onScroll={onScroll}>
