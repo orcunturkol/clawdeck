@@ -77,7 +77,9 @@ export default function Transcript({ t, chatId, answer, empty }) {
     seen.observe(el);
     return () => seen.disconnect();
   }, []);
-  const live = t.live ? Object.entries(t.live.blocks).sort(([a], [b]) => a - b) : [];
+  // A thought has its own row as soon as it has text. Until then only the status line says "Thinking", and never both.
+  const live = t.live ? Object.entries(t.live.blocks).sort(([a], [b]) => a - b).filter(([, b]) => b.type !== 'thinking' || b.text.trim()) : [];
+  const { label } = activity(t), told = label === 'Thinking' && live.at(-1)?.[1].type === 'thinking';
   return (
     <div className="transcript" ref={ref} onScroll={onScroll}>
       <div className="transcript-inner">
@@ -85,7 +87,7 @@ export default function Transcript({ t, chatId, answer, empty }) {
         {t.items.map((item) => <Item key={item.id} item={item} tools={t.tools} />)}
         {live.map(([k, b]) => (b.type === 'thinking' ? <Thinking key={`l${k}`} text={b.text} live /> : <Markdown key={`l${k}`} text={b.text} />))}
         <Prompts key={chatId} permissions={t.permissions} answer={answer} />
-        {t.running && !t.permissions.length && <p className="working"><span className="led" /><span key={activity(t).label} className="working-label">{activity(t).label}</span><span className="dots" aria-hidden>...</span></p>}
+        {t.running && !t.permissions.length && !told && <p className="working"><span className="led" /><span key={label} className="working-label">{label}</span><span className="dots" aria-hidden>...</span></p>}
       </div>
     </div>
   );

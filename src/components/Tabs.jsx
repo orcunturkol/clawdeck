@@ -71,6 +71,12 @@ export default function Tabs({ tabs, activeId, onOpen, onClose, onNew, onOrder, 
     chip?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (chip) setEdited({ id, at: chip.getBoundingClientRect().left });
   };
+  // Linux sends contextmenu while the button is still down, and its release would close the new popover at once.
+  const editFrom = (e, id) => {
+    e.preventDefault();
+    if (e.buttons) window.addEventListener('pointerup', () => setTimeout(() => edit(id)), { once: true });
+    else edit(id);
+  };
   const newGroup = (t) => {
     const id = crypto.randomUUID(), used = groups.map((g) => g.color);
     flushSync(() => setGroups([...regroup(groups, t.id, null), { id, name: '', color: (COLORS.find(([name]) => !used.includes(name)) || COLORS[0])[0], folded: false, ids: [t.id] }]));
@@ -139,7 +145,7 @@ export default function Tabs({ tabs, activeId, onOpen, onClose, onNew, onOrder, 
           <li key={key} className={`group-chip ${leaving ? 'leaving' : ''}`} style={colorOf(group)} inert={Boolean(leaving)}>
             <button data-group={group.id} aria-expanded={!group.folded} title={`${group.name || 'Group without a name'}\nClick to fold or unfold, right-click to edit`}
               aria-label={`${group.name || `${group.color} group`}, ${count} chat${count === 1 ? '' : 's'}${group.folded && state ? `, one is ${STATE[state]}` : ''}`}
-              onClick={() => change(group.id, { folded: !group.folded })} onContextMenu={(e) => { e.preventDefault(); edit(group.id); }}>
+              onClick={() => change(group.id, { folded: !group.folded })} onContextMenu={(e) => editFrom(e, group.id)}>
               {group.folded && state && <span className={`led ${state}`} />}{group.name && <span className="group-name">{group.name}</span>}{group.folded && <span>{count}</span>}
             </button>
           </li>

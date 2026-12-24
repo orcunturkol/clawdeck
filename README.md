@@ -38,6 +38,10 @@ MCP servers, and shows them in one window. Anthropic does not make Clawdeck.
 | ![The Running tab with three sessions, two shells and their ports](docs/screenshots/running.png) | ![The light theme in violet, with the color settings open above the bar of icons](docs/screenshots/light.png) |
 | **Who uses port 5173?** The Running tab knows, and it can stop it. | **Any color you like.** Light and dark follow your desktop. |
 
+Too many chats for a list? Go to Appearance and set **Chats** to **Tabs**:
+
+![Chats as tabs in the title bar. The blue group Shop has three chats and its editor is open, with a name and nine colors. The green group Blog is folded, and a mark shows that one of its chats waits. A side quest has a spark in front of its name.](docs/screenshots/tabs.png)
+
 ## Quick start
 
 You need [Claude Code](https://code.claude.com/docs/en/setup) on the computer. If it is not logged in, Clawdeck helps you with that.
