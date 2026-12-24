@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { call } from './api.js';
 import { choiceOf, DEFAULTS, mayPlay, soundFor } from './sound.js';
-import { drawSample, evenGain, SAMPLES } from './samples.js';
+import { ANY_SONG, drawSample, evenGain, SAMPLES, SONGS } from './samples.js';
+import { pickOther } from './pet.js';
 
 // Plays the sounds and keeps their settings. The settings live in the main process with the other app state.
 let settings = null; // null until they are loaded: a muted app must not make a sound first
@@ -31,6 +32,7 @@ export const useSound = () => useSyncExternalStore(subscribe, () => settings) ||
 
 const LONGEST = 8; // seconds; some files of the packs are whole tunes
 const buffers = new Map(); // id -> { buffer, even }
+let lastSong = null;
 let ctx = null, now = null, loading = false, turn = 0;
 
 async function load(id) {
@@ -60,6 +62,7 @@ export async function play(id, volume) {
   stop();
   const mine = turn;
   if (!(volume > 0)) return;
+  if (id === ANY_SONG) id = lastSong = pickOther(SONGS, lastSong);
   ctx = ctx || new AudioContext();
   loading = true;
   let sound;

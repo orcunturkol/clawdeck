@@ -1,7 +1,10 @@
+import { stoppedByUser } from './result.js';
+
 // Which events of a chat can make a sound. Pure, so the tests can read it; src/player.js plays.
 
 // hook: the name of the event in Claude Code. sound: the first choice, a name from src/samples.js.
 export const EVENTS = [
+  { key: 'sent', label: 'Prompt sent', hook: 'UserPromptSubmit', sound: 'song', on: true, main: true },
   { key: 'done', label: 'Finished', hook: 'Stop', sound: 'chime', on: true, main: true },
   { key: 'question', label: 'Question for you', hook: 'AskUserQuestion', sound: 'question', on: true, main: true },
   { key: 'approval', label: 'Approval needed', hook: 'PermissionRequest', sound: 'knock', on: true, main: true },
@@ -46,6 +49,7 @@ const HOOKS = {
 // The key of the sound event for a deck event, or null.
 export function soundFor(e) {
   switch (e.type) {
+    case 'sent': return 'sent';
     case 'permission': return { AskUserQuestion: 'question', ExitPlanMode: 'plan' }[e.toolName] || 'approval';
     case 'running': return e.running ? 'start' : null;
     case 'hook': return HOOKS[e.event] || null;
@@ -57,8 +61,7 @@ export function soundFor(e) {
 
 function fromMessage(m) {
   if (m.type === 'result') {
-    // The user's Stop also ends a turn with is_error.
-    if (/^aborted/.test(m.terminal_reason || '')) return 'interrupt';
+    if (stoppedByUser(m)) return 'interrupt';
     return m.is_error ? 'error' : 'done';
   }
   if (m.parent_tool_use_id) return null; // the tools of an agent

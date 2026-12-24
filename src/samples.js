@@ -5,6 +5,21 @@ const run = (freqs, gap, note) => freqs.map((f, i) => ({ t: i * gap, f, ...note 
 // A struck bell: the note and two weaker, shorter overtones.
 const strike = (t, f, d, parts = [[1, 1, 1], [2.76, 0.35, 0.5], [5.4, 0.15, 0.25]]) => parts.map(([k, g, l]) => ({ t, f: f * k, d: d * l, g }));
 
+// A song: notes as 'name:beats', a dot is a rest. beat: seconds. The second voice is softer and plays below.
+const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const hz = (n) => 440 * 2 ** ((STEP[n[0]] + (n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0) + 12 * Number(n.at(-1)) - 57) / 12);
+function voice(line, beat, note) {
+  let t = 0;
+  return line.split(' ').flatMap((x) => {
+    const [name, beats] = x.split(':'), at = t, d = Number(beats) * beat;
+    t += d;
+    return name === '.' ? [] : [{ t: at, f: hz(name), d: d * 1.15, a: 0.008, ...note }];
+  });
+}
+const song = (name, beat, lead, low, w = 'square') => ({
+  name, song: true, notes: [...voice(lead, beat, { w, g: w === 'square' ? 0.45 : 0.9 }), ...voice(low, beat, { w: 'triangle', g: 0.5 })],
+});
+
 export const SAMPLES = {
   chime: { name: 'Chime', notes: [...strike(0, G, 0.9), ...strike(0.14, C2, 1.3)] },
   chime3: { name: 'Triple chime', notes: [...strike(0, E, 0.8), ...strike(0.13, G, 0.8), ...strike(0.26, C2, 1.3)] },
@@ -30,7 +45,20 @@ export const SAMPLES = {
   droplet: { name: 'Droplet', notes: [{ t: 0, f: 1400, to: 600, d: 0.07 }, { t: 0.08, f: 700, to: 1700, d: 0.14 }] },
   tick: { name: 'Tick', notes: [{ t: 0, n: 3500, d: 0.03 }, { t: 0, f: 2000, d: 0.03, g: 0.5 }] },
   whoosh: { name: 'Whoosh', notes: [{ t: 0, n: 500, to: 2600, d: 0.45, a: 0.2 }] },
+  // Short songs for a prompt that goes out. Each one is about a second.
+  hop: song('Little hop', 0.1, 'C5:1 E5:1 G5:1 E5:1 A5:1 G5:1 C6:3', 'C4:2 G4:2 F4:2 C4:3'),
+  paper: song('Paper plane', 0.11, 'G5:1 A5:1 B5:1 D6:2 B5:1 G6:3', 'G4:3 D4:3 G4:3', 'triangle'),
+  robot: song('Robot waltz', 0.12, 'E5:1 G5:1 G5:1 F5:1 A5:1 A5:1 G5:3', 'C4:1 E4:1 E4:1 F4:1 A4:1 A4:1 C4:3'),
+  bubbles: song('Bubbles', 0.09, 'C6:1 .:1 E6:1 G5:1 .:1 C6:1 D6:1 E6:1 G6:3', 'C5:3 G4:3 C5:5', 'sine'),
+  rocket: song('Rocket', 0.08, 'C5:1 C5:1 G5:1 G5:1 C6:1 G5:1 C6:1 E6:1 G6:4', 'C4:2 E4:2 G4:2 C5:6'),
+  cat: song('Cat steps', 0.12, 'D5:1 .:1 F5:1 A5:1 G#5:1 A5:1 D6:2', 'D4:2 A4:2 F4:2 D4:2', 'triangle'),
+  sunrise: song('Sunrise', 0.13, 'F5:1 A5:1 C6:1 A5:1 D6:1 C6:3', 'F4:2 C5:2 Bb4:1 F4:3', 'sine'),
+  arcade: song('Arcade start', 0.08, 'A5:1 E5:1 A5:1 C6:1 .:1 B5:1 G5:1 B5:1 E6:4', 'A4:4 .:1 G4:3 E4:4'),
+  snail: song('Happy snail', 0.14, 'G5:1.5 E5:0.5 C5:1 D5:1 E5:1 C5:2', 'C4:2 G4:1 G4:1 C4:3', 'triangle'),
+  musicbox: song('Music box', 0.12, 'E6:1 B5:1 G5:1 B5:1 C6:1 D6:1 E6:3', 'E5:2 G4:2 A4:1 B4:1 E4:3', 'sine'),
 };
+export const SONGS = Object.keys(SAMPLES).filter((id) => SAMPLES[id].song);
+export const ANY_SONG = 'song'; // the choice that plays another song each time
 
 export function drawSample(id) {
   const { notes } = SAMPLES[id], rate = 44100;

@@ -3,7 +3,7 @@ import { call } from '../api.js';
 import Section from './Section.jsx';
 import Switch from './Switch.jsx';
 import { choiceOf, EVENTS } from '../sound.js';
-import { SAMPLES } from '../samples.js';
+import { ANY_SONG, SAMPLES } from '../samples.js';
 import { play, playChoice, setChoice, setSound, useSound } from '../player.js';
 
 const MAIN = EVENTS.filter((e) => e.main), MORE = EVENTS.filter((e) => !e.main);
@@ -13,7 +13,7 @@ const BELL = [
 ];
 const nice = (s) => { const t = s.replace(/\.\w+$/, '').replace(/[-_]+/g, ' '); return t[0].toUpperCase() + t.slice(1); };
 // 'pack:mario/task-complete/yahoo.mp3' -> 'Yahoo'
-const nameOf = (id) => SAMPLES[id]?.name || nice(id.split(/[/:]/).pop());
+const nameOf = (id) => (id === ANY_SONG ? 'Surprise song' : SAMPLES[id]?.name || nice(id.split(/[/:]/).pop()));
 const percent = (v) => `${Math.round(v * 100)}%`;
 
 function Volume({ label, value, onChange, onDone }) {
@@ -33,7 +33,7 @@ function SoundEvent({ ev, files, reload }) {
   const [plays, setPlays] = useState(0); // each play moves the Play icon
   const c = choiceOf(settings, ev.key);
   const own = files?.own || [];
-  const known = SAMPLES[c.sound] || !files || own.includes(c.sound) || files.packs.some((p) => p.files.includes(c.sound));
+  const known = c.sound === ANY_SONG || SAMPLES[c.sound] || !files || own.includes(c.sound) || files.packs.some((p) => p.files.includes(c.sound));
   const test = () => { setError(''); setPlays((n) => n + 1); playChoice(ev.key).catch(() => setError('This sound file does not play. Pick another sound.')); };
   // A change plays the sound once, but not while everything is muted. The Play button always plays.
   const preview = () => { if (!settings.muted) test(); };
@@ -72,7 +72,11 @@ function SoundEvent({ ev, files, reload }) {
             <select value={c.sound} onChange={(e) => pick(e.target.value)}>
               {!known && <option value={c.sound}>{nameOf(c.sound)} (missing)</option>}
               {own.length > 0 && <optgroup label="Your files">{own.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}</optgroup>}
-              <optgroup label="Clawdeck">{Object.entries(SAMPLES).map(([id, s]) => <option key={id} value={id}>{s.name}</option>)}</optgroup>
+              <optgroup label="Songs">
+                <option value={ANY_SONG}>{nameOf(ANY_SONG)}</option>
+                {Object.entries(SAMPLES).filter(([, s]) => s.song).map(([id, s]) => <option key={id} value={id}>{s.name}</option>)}
+              </optgroup>
+              <optgroup label="Clawdeck">{Object.entries(SAMPLES).filter(([, s]) => !s.song).map(([id, s]) => <option key={id} value={id}>{s.name}</option>)}</optgroup>
               {files?.packs.map((p) => (
                 <optgroup key={p.name} label={nice(p.name)}>
                   {p.files.map((id) => <option key={id} value={id}>{nameOf(id)}, {id.split('/')[1].replace(/-/g, ' ')}</option>)}
