@@ -21,7 +21,7 @@ function readImage(file) {
   });
 }
 
-export default function Composer({ running, disabled, commands, mode, setMode, webSearch, setWebSearch, onSend, onStop, draft, setDraft, lockedText, suggestion, remote, setRemote, petChat, petChatId }) {
+export default function Composer({ running, disabled, commands, mode, setMode, webSearch, setWebSearch, onSend, onStop, draft, setDraft, lockedText, suggestion, remote, setRemote, petChat, petChatId, byes }) {
   // token text -> attachment. Numbers stay stable per draft and reset on send.
   const [attachments, setAttachments] = useState({});
   const counts = useRef({ image: 0, file: 0 });
@@ -160,7 +160,7 @@ export default function Composer({ running, disabled, commands, mode, setMode, w
         <span className="hint">{suggestion && !draft ? 'Tab or → takes the suggestion, Enter sends' : 'Enter to send, Shift+Enter for a new line'}</span>
         {/* One button, so the robot in it stays when Send becomes Stop. */}
         <button className={`pet-button ${running ? 'stop' : 'primary'}`} aria-label={running ? 'Stop' : 'Send'} onClick={running ? onStop : send} disabled={!running && (disabled || !draft.trim())}>
-          <Pet t={petChat} chatId={petChatId} draft={draft} sent={sent} dragging={dragging} fed={fed} />
+          <Pet t={petChat} chatId={petChatId} draft={draft} sent={sent} dragging={dragging} fed={fed} byes={byes} />
           {running && <Icon name="stop" />}
           <span className="label">{running ? 'Stop' : 'Send'}</span>
         </button>

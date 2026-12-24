@@ -662,6 +662,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; heigh
   .error-bar pre { max-height: 60px; }
 }
 
+/* The robot of an empty chat (Greeter.jsx) */
+.greeter { width: calc(80 * var(--pet-px)); height: calc(80 * var(--pet-px)); margin: 0 0 8px calc(-16 * var(--pet-px)); background: 0 0 / auto 100% no-repeat; background-position-x: calc(-80 * var(--pet-px) * var(--frame, 0)); image-rendering: pixelated; }
+
 /* ---- Motion. Short, and only for a thing that just changed. Animations off: see [data-motion]. ---- */
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 @keyframes nudge { 50% { transform: translateY(-2px); } }
@@ -706,6 +709,25 @@ input[type='range']::-webkit-slider-thumb { transition: scale 0.12s; }
 [data-motion='off'] input[type='range']::-webkit-slider-thumb { transition: none; }
 input[type='range']:hover::-webkit-slider-thumb { scale: 1.12; }
 input[type='range']:active::-webkit-slider-thumb { scale: 1.25 1.08; }
+/* A closed row takes a small step back, runs out to the left, and the rows below close the gap. LEAVE_MS in leavingList.js. */
+@keyframes leave {
+  0% { height: auto; }
+  20% { transform: translateX(8px); }
+  62% { transform: translateX(-104%); height: auto; opacity: 1; }
+  100% { transform: translateX(-104%); height: 0; margin-block: 0; padding-block: 0; opacity: 0; }
+}
+@keyframes answered { 0% { height: auto; } 40% { transform: scale(0.98); opacity: 0; height: auto; } 100% { opacity: 0; height: 0; } }
+@keyframes unfold { from { height: 0; opacity: 0; padding-block: 0; } }
+@keyframes land { from { opacity: 0; transform: translateY(-10px); } }
+.leaving { interpolate-size: allow-keywords; overflow: clip; pointer-events: none; }
+.run.leaving, .shell.leaving { animation: leave 0.42s ease-in-out forwards; }
+.answered { animation: answered 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.answered .prompt { animation: none; }
+.tool-detail, .item-detail { interpolate-size: allow-keywords; overflow: clip; animation: unfold 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+.error-bar { animation: rise 0.2s cubic-bezier(0.16, 1, 0.3, 1), shake 0.34s 0.12s; }
+.viewing-bar { animation: land 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+.topbar-title > span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; animation: land 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+.tab-count { display: inline-block; animation: pop-small 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
 button:active:not(:disabled) { translate: 0 1px; }
 ::view-transition-old(root) { animation: none; }
 ::view-transition-new(root) { animation: open-from 0.6s cubic-bezier(0.16, 1, 0.3, 1); }

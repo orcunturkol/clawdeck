@@ -3,6 +3,7 @@ import { call } from '../api.js';
 import { ago, baseName, folderPath, since, tidyPaths } from '../format.js';
 import { descriptionFor } from '../titles.js';
 import Icon from './Icon.jsx';
+import { useLeaving } from '../leaving.js';
 import { updateLabel } from './TopBar.jsx';
 
 const STATUS = {
@@ -65,10 +66,20 @@ function RenameButton({ id, onClick }) {
   );
 }
 
-function Shell({ sh, onStop, tools }) {
+function Shells({ shells, onStop, tools }) {
+  const rows = useLeaving(shells, (sh) => sh.pid);
+  if (!rows.length) return null;
+  return (
+    <ul className="run-shells">
+      {rows.map(({ item, leaving }) => <Shell key={item.pid} sh={item} leaving={leaving} onStop={onStop} tools={tools} />)}
+    </ul>
+  );
+}
+
+function Shell({ sh, leaving, onStop, tools }) {
   const title = descriptionFor(sh.command, tools);
   return (
-    <li className="shell">
+    <li className={`shell ${leaving ? 'leaving' : ''}`} inert={Boolean(leaving)}>
       <span className="shell-line">
         <Icon name="shell" />
         {title
@@ -86,16 +97,21 @@ function Shell({ sh, onStop, tools }) {
 
 function Running({ running, activeId, onView, onStop, onClose, onRename, toolsOf }) {
   const [editing, setEditing] = useState(null);
-  const rows = useSteady(running, editing);
+  const rows = useLeaving(useSteady(running, editing), (r) => r.sessionId);
+  // The closed row takes the focus with it, so the keyboard goes to the row next to it.
+  const close = (e, r) => {
+    const li = e.currentTarget.closest('li'), next = li.nextElementSibling || li.previousElementSibling;
+    if (onClose(r) !== false) next?.querySelector('.run-main')?.focus();
+  };
   return (
     <section className="running" aria-label="Running Claude Code sessions">
-      {running.length === 0 && <p className="muted pad">No Claude Code session is running.</p>}
+      {rows.length === 0 && <p className="muted pad">No Claude Code session is running.</p>}
       <ul className="run-list">
-        {rows.map((r) => {
+        {rows.map(({ item: r, leaving }) => {
           const [label, tone] = STATUS[r.status] || [r.status, 'busy'];
           const open = r.sessionId === activeId; // known at once; the list itself refreshes every 2 s
           return (
-            <li key={r.pid || r.sessionId} className={`run ${tone} ${open ? 'active' : ''}`}>
+            <li key={r.pid || r.sessionId} className={`run ${tone} ${open ? 'active' : ''} ${leaving ? 'leaving' : ''}`} inert={Boolean(leaving)}>
               <div className="run-row">
                 {editing === r.sessionId ? (
                   <div className="run-main">
@@ -114,16 +130,12 @@ function Running({ running, activeId, onView, onStop, onClose, onRename, toolsOf
                 )}
                 {editing !== r.sessionId && <RenameButton id={r.sessionId} onClick={() => setEditing(r.sessionId)} />}
                 {r.mine && !open && (
-                  <button className="run-close" aria-label="Close this chat" title="Close this chat (its history stays)" onClick={() => onClose(r)}>
+                  <button className="run-close" aria-label="Close this chat" title="Close this chat (its history stays)" onClick={(e) => close(e, r)}>
                     <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
                   </button>
                 )}
               </div>
-              {r.shells.length > 0 && (
-                <ul className="run-shells">
-                  {r.shells.map((sh) => <Shell key={sh.pid} sh={sh} onStop={onStop} tools={toolsOf(r.sessionId)} />)}
-                </ul>
-              )}
+              <Shells shells={r.shells} onStop={onStop} tools={toolsOf(r.sessionId)} />
             </li>
           );
         })}
@@ -167,7 +179,7 @@ export default function Sessions({ cwd, recent, sessions, activeId, running, onN
     <aside className="sessions">
       <div className="rail-tabs" role="group" aria-label="Sessions">
         <button {...tabProps('folder')}>This folder</button>
-        <button {...tabProps('running')}>Running <span className="tab-count">{running?.length || 0}</span></button>
+        <button {...tabProps('running')}>Running <span className="tab-count" key={running?.length}>{running?.length || 0}</span></button>
       </div>
       {tab === 'running' ? <Running running={running || []} activeId={activeId} onView={onView} onStop={onStopShell} onClose={onCloseChat} onRename={onRename} toolsOf={toolsOf} /> : <>
         <div className="folder">

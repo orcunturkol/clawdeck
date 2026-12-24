@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLeaving } from '../leaving.js';
 import { ToolInput, toolLabel } from './Tool.jsx';
 import Markdown from './Markdown.jsx';
 
@@ -82,9 +83,8 @@ function Permission({ p, answer }) {
 }
 
 export default function Prompts({ permissions, answer }) {
-  return permissions.map((p) => {
-    if (p.toolName === 'AskUserQuestion') return <AskUser key={p.id} p={p} answer={answer} />;
-    if (p.toolName === 'ExitPlanMode') return <Plan key={p.id} p={p} answer={answer} />;
-    return <Permission key={p.id} p={p} answer={answer} />;
+  return useLeaving(permissions, (p) => p.id).map(({ item: p, leaving }) => {
+    const Kind = { AskUserQuestion: AskUser, ExitPlanMode: Plan }[p.toolName] || Permission;
+    return <div key={p.id} className={leaving ? 'leaving answered' : undefined} inert={Boolean(leaving)}><Kind p={p} answer={answer} /></div>;
   });
 }
