@@ -28,8 +28,8 @@ The technical details behind the [README](../README.md).
 │ every session│ │ message box               │ │  MCP servers (on/off)  │
 │ and shell    │ │ mode · Web search ·       │ │  Plugins (on/off)      │
 │ on this PC   │ │ Remote control · Send     │ │  Skills, Commands      │
-│              │ └───────────────────────────┘ │  Agents, Hooks         │
-│              │                               │  CLAUDE.md and memory  │
+│              │ └───────────────────────────┘ │  Agents, Hooks, Memory │
+│              │                               │  (icons in a bar)      │
 └──────────────┴───────────────────────────────┴────────────────────────┘
 ```
 
@@ -87,6 +87,24 @@ The technical details behind the [README](../README.md).
   comes from the last answer in the transcript, so opening or renaming a session
   does not move it. The pencil on a row renames the session; a chat of this
   window takes the name through its own process.
+- Drag a row of the Running tab to give it another place (`src/drag.js`, `src/order.js`). From then on the list
+  keeps your order, and a new session comes first. "Sort by last answer" goes back. The right-click menu and
+  Alt+Up/Down do the same without a drag.
+- The Quests tab holds the chats that are not your work. "New side quest" starts a chat in `~/side-quests`; a
+  drop on the tab, or the right-click menu, moves any other chat there and back. Only the list in
+  `state.json` changes: the chat, its folder and its history stay where they are.
+
+## Tabs and the bottom bar
+
+- "Chats: List / Tabs" in the Appearance section moves the open chats of this window into tabs in the title bar
+  (`src/components/Tabs.jsx`). The list is then hidden; Ctrl+B or "All chats" shows it.
+- A tab group has a name, a color and an order (`src/groups.js`). A tab that you drop between the tabs of a group
+  joins it. A folded group shows how many chats it has, and its light shows when one of them works or waits.
+- Groups are in `state.json` with the id, folder and title of each chat. After a restart they come back as
+  closed chats that use no memory; a click opens the chat again.
+- The panel shows Session, Accounts and Usage. Each other section is an icon in the bar below them
+  (`src/panel/Dock.jsx`) and opens in a drawer. The pin puts a section into the panel, or back into the bar.
+  A mark on an icon means that the section needs you, for example an MCP server that asks for a sign-in.
 
 ## Updates
 
