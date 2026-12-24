@@ -1,8 +1,8 @@
 # Design notes
 
 Concept: a hardware control deck. Panels in a color the user picks, an amber
-signal light, LED status dots, segment meters, and one small lit room where a
-robot does what the open chat does. The rest stays quiet.
+signal light, LED status dots, segment meters, and one small pixel robot in the
+Send button that does what the open chat does. The rest stays quiet.
 
 Color: the user picks a hue and a strength (`src/look.js`). Each surface and
 ink in `src/styles.css` has a fixed lightness, `oklch(L calc(C * var(--tint))
@@ -17,10 +17,12 @@ answers a click. `src/activity.js` gives the state, in words for the status
 line and as a mode for the robot. The Animations switch and the system setting
 for reduced motion both stop all of it; the robot then shows still pictures.
 
-The deck (`src/deck/`, `src/components/Deck.jsx`): drawn with pixelcore
-(`src/vendor/pixelcore/`, MIT) in a worker, 20 frames per second. It sleeps
-when nothing happens. It is decoration, so it is hidden from screen readers,
-in a low window, and when WebGL2 is missing.
+The robot (`src/pet.js`, `src/components/Pet.jsx`): one picture,
+`src/assets/pet.png`, with 64 frames of 20 x 20 pixels. `scripts/pet.mjs` draws
+it. A timer runs only when the frame changes, so the idle robot costs almost
+nothing. A large one says hello in an empty chat (`src/components/Greeter.jsx`).
+Both are decoration, so they are hidden from screen readers; the status line
+says the same in words.
 
 Type: JetBrains Mono for everything, as in an IDE. Ligatures are off, so a
 command shows its exact characters.
